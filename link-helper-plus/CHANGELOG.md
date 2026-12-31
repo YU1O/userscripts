@@ -2,6 +2,11 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.0.2 (2027-01-01) — 修复首页链接 404
+
+- 修复脚本管理器「首页」链接 404：`@namespace` 从错误的 `https://github.com/YU1O/userscripts/link-helper-plus` 改为 `https://github.com/YU1O/userscripts/tree/main/link-helper-plus`，并新增 `@homepageURL` 指向同一地址。
+- 注意：`@namespace` 是脚本标识，变更后脚本管理器会视为新脚本，需要卸载旧版并重新安装；旧配置不会迁移。
+
 ## 3.0.1 (2027-01-01) — 审查修复
 
 - 修复精简时 `listener` 少一个闭合花括号导致 `url_regexp_g` 被吞进函数作用域、触发 TDZ，从而使全站文本转链接 / 移除重定向 / 新标签等监听链路失效的问题。

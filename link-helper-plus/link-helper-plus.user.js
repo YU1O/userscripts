@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name            链接助手（增强版）
-// @namespace       https://github.com/YU1O/userscripts/link-helper-plus
+// @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
+// @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.0.1
+// @version         3.0.2
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
