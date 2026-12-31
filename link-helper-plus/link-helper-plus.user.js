@@ -2,7 +2,7 @@
 // @name            链接助手（增强版）
 // @namespace       https://github.com/YU1O/userscripts/link-helper-plus
 // @include         *
-// @version         3.0.0
+// @version         3.0.1
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -40,7 +40,6 @@ $(function () {
     const scriptInfo = GM_info.script,
         locHost = location.host,
         locHref = location.href,
-        locHash = location.hash,
         locPath = location.pathname;
 
     let t = {
@@ -57,11 +56,12 @@ $(function () {
         
         clog() {
             console.group("[链接助手]");
-            if (locHost === "cloud.189.cn" || locHost === "pan.xunlei.com")
-                console.log = console.dir;
+            let log = (locHost === "cloud.189.cn" || locHost === "pan.xunlei.com")
+                ? console.dir.bind(console)
+                : console.log.bind(console);
 
             for (let m of arguments) {
-                if (void 0 !== m) console.log(m);
+                if (void 0 !== m) log(m);
             }
             console.groupEnd();
         },
@@ -85,38 +85,39 @@ $(function () {
         http(link, s = false) {
             return link.startsWith("http")
                 ? link
+                : link.startsWith("//")
+                ? "https:" + link
                 : (s ? "https://" : "http://") + link;
         },
-        
+
+        safeDecode(s) {
+            try {
+                return decodeURIComponent(s);
+            } catch (e) {
+                return s;
+            }
+        },
+
         title(a, mark="") {
+            let href = t.safeDecode(a.href);
             if (a.title)
-                a.title += "\n" + mark + decodeURIComponent(a.href);
-            else a.title = mark + decodeURIComponent(a.href);
+                a.title += "\n" + mark + href;
+            else a.title = mark + href;
         },
         
         hashcode(l=location) {
             return l.hash.slice(1);
         },
         
-        search(l=location, p = "password") {
-            let args = l.search.slice(1).split("&");
-            for (let a of args) {
-                if (a.includes(p + "="))
-                    return a.replace(p + "=", "");
+        search(l=location, p = ["password", "pwd"]) {
+            let names = Array.isArray(p) ? p : [p],
+                params = new URLSearchParams(l.search);
+            for (let name of names) {
+                if (params.has(name))
+                    return params.get(name);
             }
             return "";
         },
-
-
-        loop(func, times) {
-            let tid = setInterval(() => {
-                if (times <= 0) clearInterval(tid);
-                func();
-                this.clog(times);
-                times--;
-            }, 100);
-        },
-        
     };
 
     let host_suffix = "(?:com|cn|org|net|info|tv|cc|gov|edu|nz|me|io|ke|im|top|xyz|app|moe|in|pw|one|co|ml|art|vip|cam|fun)\\b",
@@ -388,13 +389,13 @@ $(function () {
 
         mapHost(host) {
             let dict = {
-                "^yun\\.baidu\\.com": "pan.baidu.com",
-                ".*lanzou[iswx]?\\.com": "lanzou.com",
+                "^yun\\.baidu\\.com$": "pan.baidu.com",
+                "(?:^|\\.)lanzou[iswx]?\\.com$": "lanzou.com",
                 "^(?:[a-z]\\d{3}|\\d{3}[a-z]|t00y|\\w+\\.(?:ctfile|pipipan))\\.com$|^ctfile\\.\\w+\\.cn$": "ctfile.com",
                 "^ct\\.\\w+\\.(?:com|me|org)$": "ctfile.com",
-                "quqi\\.\\w+\\.com": "quqi.com",
-                "\\w+\\-my\\.sharepoint\\.(?:com|cn)": "my.sharepoint.com",
-                "\\w{6}\\.link\\.yunpan\\.360\\.cn|yunpan\\.cn": "yunpan.360.cn",
+                "(?:^|\\.)quqi\\.\\w+\\.com$": "quqi.com",
+                "^[\\w-]+-my\\.sharepoint\\.(?:com|cn)$": "my.sharepoint.com",
+                "^(?:\\w{6}\\.link\\.)?yunpan\\.360\\.cn$|^yunpan\\.cn$": "yunpan.360.cn",
             };
             
             for (let key in dict)
@@ -408,7 +409,7 @@ $(function () {
                 return host.replace(host, "moecloud.cn");
 
             let mapped = {
-                "feixin.10086.cn": "139.com",
+                "feixin.10086.cn": "caiyun.139.com",
                 "ws28.cn": "www.wenshushu.cn",
                 "wss1.cn": "www.wenshushu.cn",
                 "mofile.own-cloud.cn": "mo.own-cloud.cn",
@@ -452,59 +453,56 @@ $(function () {
                     return;
                 if (site.inputSelector) {
                     let input = $(site.inputSelector + (site.hidden ? "" : ":visible")),
-                        button = $(site.buttonSelector),
-                        code = null;
+                        button = $(site.buttonSelector);
                     function click() {
                         if (site.clickTimeout)
                             setTimeout(() => {
                                 button = $(site.buttonSelector);
-                                button[0].click();
+                                if (button[0]) button[0].click();
                             }, site.clickTimeout);
-                        else button[0].click();
+                        else if (button[0]) button[0].click();
                     }
                     
                     if (input.length) {
-                        if (site.store) code = t.get(host, false);
-                        else if (site.password) code = decodeURIComponent(t.search()) || t.hashcode();
-                        else code = t.hashcode();
+                        let codeRe = RegExp("^(?:" + site.regStr + ")$", "i"),
+                            candidates = [t.search(), t.safeDecode(t.hashcode())];
+                        if (site.store) candidates.unshift(t.get(host, false));
+                        let code = candidates.find(c => c && codeRe.test(c));
                         if (code) {
-                            let codeRe = RegExp("^" + site.regStr + "$", "i");
-                            if (codeRe.test(code)) {
-                                if (site.inputEvent) {
-                                    let tid = setInterval(() => {
-                                        input.val(code);
-                                        if (input.val() !== "") {
-                                            if (InputEvent) {
-                                                input[0].dispatchEvent(
-                                                    new InputEvent("input")
-                                                );
-                                            } else if (KeyboardEvent) {
-                                                input[0].dispatchEvent(
-                                                    new KeyboardEvent("input")
-                                                );
-                                            }
-
-                                            clearInterval(tid);
-                                            click();
+                            if (site.inputEvent) {
+                                let tid = setInterval(() => {
+                                    input.val(code);
+                                    if (input.val() !== "") {
+                                        if (InputEvent) {
+                                            input[0].dispatchEvent(
+                                                new InputEvent("input")
+                                            );
+                                        } else if (KeyboardEvent) {
+                                            input[0].dispatchEvent(
+                                                new KeyboardEvent("input")
+                                            );
                                         }
-                                    }, 1000);
-                                } else if (site.react) {
-                                    let lastValue = input.val();
-                                    input.val(code);
-                                    let tracker = input[0]._valueTracker;
-                                    if (tracker) tracker.setValue(lastValue);
-                                    input[0].dispatchEvent(new Event("input", {bubbles: true}));
-                                    click();
-                                } else if (site.reverse) {
-                                    click();
-                                    input.val(code);
-                                } else {
-                                    input.val(code);
-                                    click();
-                                }
+
+                                        clearInterval(tid);
+                                        click();
+                                    }
+                                }, 1000);
+                            } else if (site.react) {
+                                let lastValue = input.val();
+                                input.val(code);
+                                let tracker = input[0]._valueTracker;
+                                if (tracker) tracker.setValue(lastValue);
+                                input[0].dispatchEvent(new Event("input", {bubbles: true}));
+                                click();
+                            } else if (site.reverse) {
+                                click();
+                                input.val(code);
                             } else {
-                                t.clog("未找到合适的提取码!");
+                                input.val(code);
+                                click();
                             }
+                        } else if (candidates.some(c => c)) {
+                            t.clog("未找到合适的提取码!");
                         } else {
                             t.clog("未找到提取码!");
                         }
@@ -523,13 +521,13 @@ $(function () {
             
             let mapped = this.mapHost(a.host),
                 site = this.sites[mapped];
-            if (site.regStr) {
-                let codeRe = new RegExp("^" + site.regStr + "$", "i"),
+            if (site && site.regStr) {
+                let codeRe = new RegExp("^(?:" + site.regStr + ")$", "i"),
                     other = Object.keys(this.sites).filter(s => s !== mapped);
                 if (mapped !== "lanzou.com")
-                    other.push("lanzou[iswx]\.com");
-                else if (mapped !== "ctfile.com")
-                    other.push("^(?:[a-z]\d{3}|\d{3}[a-z]|t00y|\\w+\\.ctfile)\.com$");
+                    other.push(/lanzou[iswx]\.com/i);
+                if (mapped !== "ctfile.com")
+                    other.push(/(?:[a-z]\d{3}|\d{3}[a-z]|t00y)\.com|\.ctfile\.com/i);
 
                 if (site.redirect) this.redirect(a, site.redirect);
                 
@@ -550,7 +548,7 @@ $(function () {
                 }
 
                 if (site.password) {
-                    let result = a.hash.match("#(" + site.regStr + ")");
+                    let result = t.safeDecode(a.hash).match("#(" + site.regStr + ")");
                     if (result) {
                         if (!t.search(a))
                                 a.search = a.search ? a.search + "&password=" + encodeURIComponent(result[1]) : "password=" + encodeURIComponent(result[1]);
@@ -558,7 +556,7 @@ $(function () {
                     }
                 }
                 
-                if (!codeRe.test(t.hashcode(a)) && !codeRe.test(t.search(a))) {
+                if (!codeRe.test(t.safeDecode(t.hashcode(a))) && !codeRe.test(t.search(a))) {
                     let reg = new RegExp(
                             "\\s*(?:提[取示]|访问|查阅|取件|密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
                                 site.regStr +
@@ -579,7 +577,7 @@ $(function () {
                         while (!code) {
                             if (!next) break;
                             else if (next.nodeValue) code = reg.exec(next.nodeValue.trim());
-                            else if (!other.some(s => next.textContent.match(s)))
+                            else if (!other.some(s => s instanceof RegExp ? s.test(next.textContent || "") : (next.textContent || "").includes(s)))
                                 code = reg.exec(next.innerText.trim());
 
                             if (code && (/^http/.test(code[1]) || /^http/.test(code[2])))
@@ -1048,7 +1046,7 @@ $(function () {
                         selectNode = null;
                     for (
                         let current = e, limit = 5;
-                        current.localName !== "html" && current.localName !== "body" && limit > 0;
+                        current && current.localName !== "html" && current.localName !== "body" && limit > 0;
                         current = current.parentElement, limit--
                     ) {
                         if (current.localName === "a") {
@@ -1066,6 +1064,7 @@ $(function () {
                                     selection.anchorNode || selection.focusNode;
                             else flag = false;
                             break;
+                        }
                     }
 
                     if (e.localName !== "a" && flag) {
@@ -1076,7 +1075,7 @@ $(function () {
                     }
                 }
 
-                if (e && e.localName === "a" && e.href) {
+                if (e && e.localName === "a" && typeof e.href === "string") {
                     let a = e;
                     if (/^magnet:\?xt=urn:btih:|^ed2k:\/\/\|file\||^thunder:\/\//i.test(a.href)) {
                         $(a).removeAttr('target');
@@ -1125,13 +1124,15 @@ $(function () {
             let url_regexp_g = new RegExp(url_regexp, "ig");
 
             function text2Link(node) {
-                let text = node.nodeValue;
-                if (!["flashget://", "qqdl://", "tg://", "ss://", "ssr://", "vmess://", "trojan://", "115://", "aliyunpan://", "bdpan://", "BDLINK"].some(p => text.includes(p)) && ![/SHA-?(1|256)/i, /MD-?5/i].some(e => e.test(node.parentElement && node.parentElement.parentElement.textContent)) && text.length < t.get("textLength", 500)) {
+                let text = node.nodeValue,
+                    ancestorText = node.parentElement && node.parentElement.parentElement
+                        ? node.parentElement.parentElement.textContent : "";
+                if (!["flashget://", "qqdl://", "tg://", "ss://", "ssr://", "vmess://", "trojan://", "115://", "aliyunpan://", "bdpan://", "BDLINK"].some(p => text.includes(p)) && ![/SHA-?(1|256)/i, /MD-?5/i].some(e => e.test(ancestorText)) && text.length < t.get("textLength", 500)) {
                     let parent = null;
                     if (locHost === "tieba.baidu.com") {
-                        if ((node.parentElement.localName === "div" && node.parentElement.id.match(/^post_content_\d+$/)) ||
-                           (node.parentElement.localName === "span" && node.parentElement.className === "lzl_content_main")) {
-                            text = node.parentElement.innerText.replace(/\n/g, "<br>");
+                        if (node.parentElement && ((node.parentElement.localName === "div" && node.parentElement.id.match(/^post_content_\d+$/)) ||
+                           (node.parentElement.localName === "span" && node.parentElement.className === "lzl_content_main"))) {
+                            text = node.parentElement.innerText;
                             parent = node.parentElement;
                         }
                     }
@@ -1141,29 +1142,63 @@ $(function () {
                         isMail = false;
                     if (result) {
                         span = $("<span class='text2Link'></span>");
-                        span.html(
-                            text.replace(url_regexp_g, function ($1, $2) {
-                                if ($1.includes("@") && !$1.match(/^https?:\/\/|\/@?|^magnet:/))
-                                    return (isMail = true, `<a class="text2Link" href="mailto:${$1}">${$1}</a>`);
-                                return $1.startsWith("http")
-                                       ? `<a href="${$1}" target="_blank">${$1}</a>`
-                                       : /^thunder:\/\//i.test($1)
-                                       ? `<a href="${$1}" title="使用迅雷下载">${$1}</a>`
-                                       : $1.includes("ed2k")
-                                       ? `<a href="${$1}" title="使用BT软件下载">${$1}</a>`
-                                       : $1.match(magnet_re_str)
-                                       ? `<a href="magnet:?xt=urn:btih:${$1.includes("&tr=") ? $1.replace("magnet:?xt=urn:btih:", "") : $2.replace("magnet:?xt=urn:btih:", "")}" title="使用BT软件下载">${$1}</a>`
-                                       : /^(?:\/?s)?\/[\w\-_]{23}$|^(?:\/?s)?\/\w{7,8}$/.test($1)
-                                       ? `<a href="https://pan.baidu.com/s/${$1.replace(/^(?:\/?s)?\//, "")}" target="_blank">${$1}</a>`
-                                       : `<a href="https://${$1}" target="_blank">${$1}</a>`;
-                            })/*.replace(/点/g, '.')*/
-                        );
+                        let appendText = (str) => {
+                            if (!parent) {
+                                if (str) span.append(document.createTextNode(str));
+                                return;
+                            }
+                            str.split("\n").forEach((line, i) => {
+                                if (i) span.append(document.createElement("br"));
+                                if (line) span.append(document.createTextNode(line));
+                            });
+                        };
+                        let link = (attrs, label) => $("<a>").attr(attrs).text(label)[0];
+
+                        url_regexp_g.lastIndex = 0;
+                        let lastIndex = 0,
+                            match;
+                        while ((match = url_regexp_g.exec(text)) !== null) {
+                            if (!match[0]) {
+                                url_regexp_g.lastIndex++;
+                                continue;
+                            }
+                            if (match.index > lastIndex)
+                                appendText(text.slice(lastIndex, match.index));
+                            let $1 = match[0],
+                                anchor;
+                            if ($1.includes("@") && !$1.match(/^https?:\/\/|\/@?|^magnet:/i)) {
+                                isMail = true;
+                                anchor = link({ class: "text2Link", href: "mailto:" + $1 }, $1);
+                            } else if (/^https?:\/\//i.test($1)) {
+                                anchor = link({ href: $1, target: "_blank" }, $1);
+                            } else if (/^thunder:\/\//i.test($1)) {
+                                anchor = link({ href: $1, title: "使用迅雷下载" }, $1);
+                            } else if (/^ed2k:\/\//i.test($1)) {
+                                anchor = link({ href: $1, title: "使用BT软件下载" }, $1);
+                            } else if ($1.match(magnet_re_str)) {
+                                anchor = link({
+                                    href: "magnet:?xt=urn:btih:" + $1.replace(/^magnet:\?xt=urn:btih:/i, ""),
+                                    title: "使用BT软件下载"
+                                }, $1);
+                            } else if (/^(?:\/?s)?\/[\w\-_]{23}$|^(?:\/?s)?\/\w{7,8}$/.test($1)) {
+                                anchor = link({
+                                    href: "https://pan.baidu.com/s/" + $1.replace(/^(?:\/?s)?\//, ""),
+                                    target: "_blank"
+                                }, $1);
+                            } else {
+                                anchor = link({ href: "https://" + $1, target: "_blank" }, $1);
+                            }
+                            span.append(anchor);
+                            lastIndex = url_regexp_g.lastIndex;
+                        }
+                        if (lastIndex < text.length)
+                            appendText(text.slice(lastIndex));
+
                         if (parent) $(parent).html(span);
                         else if (isMail) $(node).replaceWith(span.html());
                         else $(node).replaceWith(span);
                     }
-                    
-                    
+
                     return !isMail && span && span.children("a")[0];
                 }
             }
@@ -1217,15 +1252,15 @@ $(function () {
                     || excludes.some((s) => a.host.includes(s)))
                 ) {
                     let reg = new RegExp("^((?:http|https|\\/|\\%2F)(?:.*?[?&].+?=|.*?[?&]))(" + http_re_str + ")", "i"),
-                        result = reg.exec(decodeURIComponent(a.href));
+                        result = reg.exec(t.safeDecode(a.href));
                     if (result) {
-                        let temp = decodeURIComponent(
-                            decodeURIComponent(result[2])
+                        let temp = t.safeDecode(
+                            t.safeDecode(result[2])
                         ).replace(/https?:\/\//, "");
-                        if (!decodeURIComponent(locHref).replace(/https?:\/\//, "").includes(temp.split("&")[0])) {
+                        if (!t.safeDecode(locHref).replace(/https?:\/\//, "").includes(temp.split("&")[0])) {
                             if (!/t\d+\.html/i.test(temp)) {
-                                let href = decodeURIComponent(
-                                    decodeURIComponent(
+                                let href = t.safeDecode(
+                                    t.safeDecode(
                                         t.http(result[2])
                                     )
                                 );
@@ -1239,10 +1274,12 @@ $(function () {
                         }
                     } else {
                         reg = new RegExp("((?:http|https|\\/|\\%2F)(?:.*[?&].+?=|.*[?&]|.*\\/(?:go|goto|link)\\/))(" + base64_re_str + ")", "i");
-                        result = reg.exec(decodeURIComponent(a.href));
+                        result = reg.exec(t.safeDecode(a.href));
                         if (result) {
                             try {
-                                let temp = decodeURIComponent(escape(atob(result[2])));
+                                let temp = new TextDecoder().decode(
+                                    Uint8Array.from(atob(result[2]), c => c.charCodeAt(0))
+                                );
                                 if (temp.match("^" + http_re_str + "$")) {
                                     t.title(a, '【Base64】');
                                     a.href = temp;
@@ -1275,10 +1312,10 @@ $(function () {
                                     a.attributes.rel.nodeValue
                             ) ||
                             ["prev", "next", "nxt"].some((r) =>
-                                a.className.includes(r)
+                                typeof a.className === "string" && a.className.includes(r)
                             ) ||
                             a.href == location.origin + "/" ||
-                            /^#.+/.test(a.attributes.href && a.attributes.href.nodeValue) ||
+                            /^#/.test(a.attributes.href && a.attributes.href.nodeValue) ||
                             a.href.endsWith(".user.js"),
                         relative = t.get("relative", false);
                     if (!relative && locHost !== "www.amazon.com")
@@ -1291,6 +1328,5 @@ $(function () {
                 }
             }
             
-        }
     }
 });

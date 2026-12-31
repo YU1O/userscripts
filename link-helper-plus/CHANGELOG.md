@@ -2,6 +2,14 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.0.1 (2027-01-01) — 审查修复
+
+- 修复精简时 `listener` 少一个闭合花括号导致 `url_regexp_g` 被吞进函数作用域、触发 TDZ，从而使全站文本转链接 / 移除重定向 / 新标签等监听链路失效的问题。
+- 提取码：`codeRe` 改为 `^(?:...)$` 整体分组锚定，修复 `moecloud.cn` 带 `|` 的正则失效；`autoFill` 与 `addCode` 补站点/按钮判空；`t.search()` 改用 `URLSearchParams`，同时识别 `password` 与 `pwd` 并解码；`autoFill` 统一从 URL 参数、hash、已存 Code 候选中选有效提取码；`addCode` 识别 `pwd` 参数并解码 hash 提取码。
+- 域名映射：`mapHost` 正则补首尾锚点，避免 `fakelanzou.com`、`yun.baidu.com.evil.com` 等被误判；`feixin.10086.cn` 改为映射到 `caiyun.139.com`。
+- 文本转链接：改用 DOM 节点拼接（不再 `span.html()` 重新解析整段 HTML）；修复纯文本里的 `<...>` 被当 HTML 执行/破坏；磁力链保留 `&dn=` 等后缀并避免 `$2` 为空报错；支持大写协议；贴吧换行转 `<br>` 并补节点判空；所有 URL 解码改用 `t.safeDecode` 容错；Base64 解码改用 `TextDecoder`。
+- 其它：`listener` 跳过 SVG `<a>` 并给 `for` 循环补判空；`add_blank` 修正空 `#` 锚点判断；`t.clog` 不再覆盖宿主 `console.log`；`t.http` 支持 `//` 协议相对链接；删除死代码 `t.loop()`。
+
 ## 3.0.0 (2027-01-01) — 基于上游 V2.0.2 重写精简
 
 - 从上游 V2.0.2 重新开始编写。
