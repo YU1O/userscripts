@@ -4,7 +4,7 @@
 
 基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简，遵循 GPL-3.0。保留四项功能：网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
 
-当前版本 **3.0.2**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **3.0.3**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 安装
 
@@ -81,7 +81,7 @@
 
 - `@namespace` 与上游原版不同，管理器视其为独立脚本，`GM_setValue` 按脚本隔离，配置从默认开始
 - 9 条 `@exclude` 在页面加载时排除协作文档 / 编辑器站点（kdocs、Google Docs、Notion、wolai、语雀 `/edit`、写作猫、mail 等），`@noframes` 不在 iframe 中运行
-- 依赖 jQuery 3.5.1（bootcdn）与 SweetAlert2 10.15.5（jsDelivr），通过 `@require` 引入
+- 依赖 jQuery 3.5.1 与 SweetAlert2 10.15.5，均通过 jsDelivr 的 `@require` 引入
 
 ## 许可
 

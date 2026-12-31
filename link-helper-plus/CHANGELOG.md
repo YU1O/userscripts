@@ -2,6 +2,10 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.0.3 (2027-01-01) — 修复 jQuery 依赖地址
+
+- 把 jQuery 的 `@require` 从 `cdn.bootcdn.net` 换成 jsDelivr（`https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js`）：BootCDN 地址在当前浏览器环境会连接失败，导致 jQuery 未加载、脚本启动时报 `$ is not defined`，表现为菜单消失、所有功能失效。
+
 ## 3.0.2 (2027-01-01) — 修复首页链接 404
 
 - 修复脚本管理器「首页」链接 404：`@namespace` 从错误的 `https://github.com/YU1O/userscripts/link-helper-plus` 改为 `https://github.com/YU1O/userscripts/tree/main/link-helper-plus`，并新增 `@homepageURL` 指向同一地址。
