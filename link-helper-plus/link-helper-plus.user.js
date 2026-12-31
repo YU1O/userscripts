@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.0.3
+// @version         3.0.4
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -623,6 +623,16 @@ $(function () {
                 $(document.head).append(`<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/sweetalert2@10.15.5/dist/sweetalert2.min.css">`);
 
             GM_addStyle(`
+                .text2Link a,
+                .text2Link a:link,
+                .text2Link a:visited,
+                a.text2Link,
+                a.text2Link:link,
+                a.text2Link:visited {
+                    color: #0000ee !important;
+                    text-decoration: underline !important;
+                }
+
                 .lh-popup {
                     font-size: 1em;
                     font: 16px/1.5 'Microsoft Yahei',arial,helvetica,sans-serif;
