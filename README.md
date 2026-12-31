@@ -1,89 +1,19 @@
-# 链接助手（增强版）
+# YU1O 的用户脚本
 
-[← 返回脚本合集索引](../README.md)
+这里存放我维护的用户脚本。每个脚本使用独立目录，安装方式、功能说明与更新记录见各自目录内的 README。
 
-基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简，遵循 GPL-3.0。保留四项功能：网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
+## 脚本列表
 
-当前版本 **3.0.5**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
+### [链接助手（增强版）](link-helper-plus/README.md)
 
-## 安装
+基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 重写精简：支持网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
 
-需要 Tampermonkey / Violentmonkey / 脚本猫等用户脚本管理器。浏览器直接打开下面任一地址，管理器会弹出安装页：
-
-- **jsDelivr（国内推荐）**：<https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js>
-- GitHub raw：<https://raw.githubusercontent.com/YU1O/userscripts/main/link-helper-plus/link-helper-plus.user.js>
-
-也可以在管理器里「新建脚本」，把 `link-helper-plus.user.js` 全文粘贴后保存。
-
-## 自动更新
-
-脚本头部同时声明了 `@updateURL` 与 `@downloadURL`，均指向上述 jsDelivr 地址。
-
-- 每次发版**必须递增 `@version`**，管理器靠版本号判断是否有更新，只改内容不改号不会拉取；
-- 每次发版另外打一个 `link-helper-plus-v<版本号>` 的 tag 用来回溯任意一版。tag 不参与更新地址；
-- jsDelivr 的 `@main` 约有 12 小时缓存，连「分支 → 提交」的解析结果也一起缓存。推送后可打开 <https://purge.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js> 刷新，但实测不保证立刻生效；想马上用上新内容，最可靠的是在管理器编辑器里粘贴一次，等缓存自然过期后自动更新会恢复；
-- 若从 GreasyFork 安装，GreasyFork 会剥掉这两个字段并接管更新，请以那边为准。
-
-## 功能
-
-脚本按当前域名分流：**网盘分享页**只做自动填码；**其它页面**才挂鼠标监听并注册「🔗配置」菜单。
-
-### 1. 文本转链接
-
-单击页面上的纯文本时，把其中可识别的部分转成可点击的 `<a>`：
-
-- 可识别：`http(s)://`、`www.` 与裸域名（可带路径）、邮箱（生成 `mailto:`）、`magnet:?xt=urn:btih:` 磁力链、`ed2k://`、`thunder://`；贴吧帖子正文里额外支持 `/s/xxx` 形式的百度网盘短路径
-- 跳过：文本长度达到上限（默认 500，配置面板可在 200–800 调整）；文本包含 `flashget://`、`qqdl://`、`tg://`、`ss://`、`ssr://`、`vmess://`、`trojan://`、`115://`、`aliyunpan://`、`bdpan://`、`BDLINK` 等协议；父级文本含 SHA1 / SHA256 / MD5；贴吧页面只转换帖子正文范围
-- 生成的链接再点击时按正常链接处理：网盘填码、自动打开、新标签打开都会生效
-- 转换生成的所有链接强制显示为蓝色（`#00699d`，与 B 站文章内视频链接同色）带下划线，不受站点自身 `a` 样式影响
-- 与原版 2.0.2 的差异：不再把裸的 40 位 hex / 32 位 base32 哈希当成磁力链（只认完整的 `magnet:?xt=urn:btih:` 链接）
-
-### 2. 移除链接重定向
-
-点击链接时自动去掉被中转/跳转包裹的地址，分三部分：
-
-- **通用净化**：从查询参数或 `/go/`、`/goto/`、`/link/` 路径里解出真实地址，Base64 包裹的也能解；链接 title 追加 `【净化】` 或 `【Base64】` 标记。登录/注册/退出类链接与一份常见站点黑名单里的链接不处理
-- **链接文字替换**：当链接是 4 类特定跳转前缀（百度 `jump.bdimg.com` / `jump2.bdimg.com` 的 safecheck、`iphone.myzaker.com`、`www.coolapp.wang/goto/`）且链接文字本身是网址时，把 href 换成文字里的地址，title 追加 `【替换】`
-- 配置里可一键关闭整套功能（`excludeAll`），或维护例外域名（`excludeHosts`）让指定站点的链接不净化、不替换
-- 与原版 2.0.2 的差异：删除全部站点特判（NGA、YouTube、Facebook、Twitter、小众软件、语雀等）与「未收录前缀弹窗 + 记忆」
-
-### 3. 网盘提取码
-
-- **资源页 / 论坛长帖**：点击网盘链接时，从链接文字及周边文本（最多向上 10 层祖先，逐个兄弟节点）扫描「提取码: abcd」，把码写回链接 —— 一般写进 hash，部分站点写 `?password=`，和彩云与 OneDrive 写入 GM 存储供分享页读取；链接自带的 `?password=` / `?pwd=` 参数也会被识别，同时做链接格式修正（百度 wap → share、天翼云 h5 → web、蓝奏云 lanzous → lanzoux、萌云 qingstore → moecloud 等）
-- **网盘分享页**：自动把码填进输入框并提交，按站点适配填值方式（普通 / 派发 input 事件 / 绕过 React / 先点按钮再填）与等待时间
-- 覆盖 **25 条站点规则**（24 个网盘，天翼云有网页版和手机版两条）：百度云、百度企业盘、天翼云、蓝奏云、城通网盘、微盘、迅雷云盘、微云、115、曲奇云、和彩云、小麦魔方、萌云、文叔叔、坚果云、360 安全云盘、超星云盘、闪电盘、SharePoint、OneDrive、网易网盘、阿里云盘、奶牛快传、123 云盘
-- `mapHost` 域名映射：7 条正则 + 城通/Cloudreve 硬编码名单 + 7 条别名，把马甲域名归到对应站点
-- 另有 21 个不填码的网盘/文档站域名（`pans` 名单），文本转链接后满足条件会自动打开
-- 与原版 2.0.2 的差异：删除「网盘密码预处理」模块、空壳站点 `mega.nz`、无用的 `noNotice` 字段、`addCode` 里 2 处历史遗留特判，以及 `mapHost` 里 3 条指向不存在站点的死映射
-
-### 4. 新标签打开
-
-给链接加 `target="_blank"`。以下情况不加：
-
-- 空链接、已经是 `_blank`、`javascript:` 链接、`#` 锚点、站点根路径
-- 分页/翻页链接：URL 形如 `xxx-1-2.html`、`page/2`、`category-...`，或链接文字是上一页/下一页/纯数字/`next`/`previous`/`＜＞`，或 `rel=prev/next`，或 class 含 `prev`/`next`/`nxt`
-- `.user.js` 结尾的脚本安装链接
-- 相对链接（配置里勾选「相对链接」才也新标签打开）
-- 磁力 / `ed2k` / `thunder` 协议链接
-- 配置里设了「保持链接默认打开方式」的站点
-
-## 配置面板
-
-菜单「🔗配置」里的项目：
-
-- 移除链接重定向开关 + 例外域名列表
-- 文本转链接的字符数限制：200–800，步进 50，默认 500
-- 自动打开：总开关 + 自动打开域名列表（文本转链接后自动打开）
-- 自动打开链接文本：把当前站点加入自动打开站点列表
-- 新标签打开链接 + 相对链接
-- 保持链接默认打开方式：把当前站点加入列表，该站点下隐藏新标签相关选项
-
-## 注意
-
-- `@namespace` 与上游原版不同，管理器视其为独立脚本，`GM_setValue` 按脚本隔离，配置从默认开始
-- 9 条 `@exclude` 在页面加载时排除协作文档 / 编辑器站点（kdocs、Google Docs、Notion、wolai、语雀 `/edit`、写作猫、mail 等），`@noframes` 不在 iframe 中运行
-- 依赖 jQuery 3.5.1 与 SweetAlert2 10.15.5，均通过 jsDelivr 的 `@require` 引入
+- 安装（jsDelivr）：<https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js>
+- 安装（GitHub raw）：<https://raw.githubusercontent.com/YU1O/userscripts/main/link-helper-plus/link-helper-plus.user.js>
+- 源码：[link-helper-plus/link-helper-plus.user.js](link-helper-plus/link-helper-plus.user.js)
+- 说明：[link-helper-plus/README.md](link-helper-plus/README.md)
+- 更新日志：[link-helper-plus/CHANGELOG.md](link-helper-plus/CHANGELOG.md)
 
 ## 许可
 
-GPL-3.0。原作者「一个北七」，重写精简与维护 YU1O；原作者署名、`@icon` 与许可证声明均予保留，全文见仓库根目录 [LICENSE](../LICENSE)。
+各脚本的许可与作者信息见对应脚本目录及仓库根目录 [LICENSE](LICENSE)。

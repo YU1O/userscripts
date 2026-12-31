@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.0.5
+// @version         3.0.6
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -127,7 +127,7 @@ $(function () {
         email_re_str = "(?<![.@])\\w(?:[-\\w._])+@\\w[-\\w._]+\\." + host_suffix,
         ed2k_re_str = "ed2k:\\/\\/\\|file\\|[^\\|]+\\|\\d+\\|\\w{32}\\|(?:h=\\w{32}\\|)?\\/",
         magnet_re_str = "(magnet:\\?xt=urn:btih:(?:[a-fA-F0-9]{40}|[a-zA-Z2-7]{32}))",
-        magnet_suffix = "(?:&[\\S]+)?",
+        magnet_suffix = "(?:&[^\\s，。；：！？、）】》]+)?",
         base64_re_str = "(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)",
         thunder_re_str = "thunder:\\/\\/" + base64_re_str,
         url_regexp = new RegExp("\\b" + ed2k_re_str +
@@ -470,7 +470,12 @@ $(function () {
                         if (site.store) candidates.unshift(t.get(host, false));
                         let code = candidates.find(c => c && codeRe.test(c));
                         if (code) {
-                            if (site.inputEvent) {
+                            if (site.reverse) {
+                                click();
+                                input.val(code);
+                                if (site.inputEvent)
+                                    input[0].dispatchEvent(new InputEvent("input"));
+                            } else if (site.inputEvent) {
                                 let tid = setInterval(() => {
                                     input.val(code);
                                     if (input.val() !== "") {
@@ -495,9 +500,6 @@ $(function () {
                                 if (tracker) tracker.setValue(lastValue);
                                 input[0].dispatchEvent(new Event("input", {bubbles: true}));
                                 click();
-                            } else if (site.reverse) {
-                                click();
-                                input.val(code);
                             } else {
                                 input.val(code);
                                 click();
@@ -1134,6 +1136,21 @@ $(function () {
             
             let url_regexp_g = new RegExp(url_regexp, "ig");
 
+            function trimTrailingPunct(str) {
+                let prev;
+                do {
+                    prev = str;
+                    str = str.replace(/[.,;:!?，。；：！？、]+$/u, "");
+                    if (/[)\]】》）]$/.test(str)) {
+                        let opens = (str.match(/[(\[【《（]/g) || []).length,
+                            closes = (str.match(/[)\]】》）]/g) || []).length;
+                        if (closes > opens)
+                            str = str.slice(0, -1);
+                    }
+                } while (str !== prev);
+                return str;
+            }
+
             function text2Link(node) {
                 let text = node.nodeValue,
                     ancestorText = node.parentElement && node.parentElement.parentElement
@@ -1177,6 +1194,11 @@ $(function () {
                                 appendText(text.slice(lastIndex, match.index));
                             let $1 = match[0],
                                 anchor;
+                            let trimmed = trimTrailingPunct($1);
+                            if (trimmed && trimmed !== $1) {
+                                $1 = trimmed;
+                                url_regexp_g.lastIndex = match.index + $1.length;
+                            }
                             if ($1.includes("@") && !$1.match(/^https?:\/\/|\/@?|^magnet:/i)) {
                                 isMail = true;
                                 anchor = link({ class: "text2Link", href: "mailto:" + $1 }, $1);
@@ -1186,7 +1208,7 @@ $(function () {
                                 anchor = link({ href: $1, title: "使用迅雷下载" }, $1);
                             } else if (/^ed2k:\/\//i.test($1)) {
                                 anchor = link({ href: $1, title: "使用BT软件下载" }, $1);
-                            } else if ($1.match(magnet_re_str)) {
+                            } else if (/^magnet:\?xt=urn:btih:/i.test($1)) {
                                 anchor = link({
                                     href: "magnet:?xt=urn:btih:" + $1.replace(/^magnet:\?xt=urn:btih:/i, ""),
                                     title: "使用BT软件下载"
@@ -1263,7 +1285,13 @@ $(function () {
                     || excludes.some((s) => a.host.includes(s)))
                 ) {
                     let reg = new RegExp("^((?:http|https|\\/|\\%2F)(?:.*?[?&].+?=|.*?[?&]))(" + http_re_str + ")", "i"),
-                        result = reg.exec(t.safeDecode(a.href));
+                        decodedHref = t.safeDecode(a.href),
+                        result = reg.exec(decodedHref);
+                    if (!result) {
+                        let decodedTwice = t.safeDecode(decodedHref);
+                        if (decodedTwice !== decodedHref)
+                            result = reg.exec(decodedTwice);
+                    }
                     if (result) {
                         let temp = t.safeDecode(
                             t.safeDecode(result[2])
@@ -1285,7 +1313,7 @@ $(function () {
                         }
                     } else {
                         reg = new RegExp("((?:http|https|\\/|\\%2F)(?:.*[?&].+?=|.*[?&]|.*\\/(?:go|goto|link)\\/))(" + base64_re_str + ")", "i");
-                        result = reg.exec(t.safeDecode(a.href));
+                        result = reg.exec(decodedHref);
                         if (result) {
                             try {
                                 let temp = new TextDecoder().decode(
@@ -1319,8 +1347,8 @@ $(function () {
                             ) ||
                             ["prev", "next"].some(
                                 (r) =>
-                                    r == a.attributes.rel &&
-                                    a.attributes.rel.nodeValue
+                                    a.attributes.rel &&
+                                    r == a.attributes.rel.value.toLowerCase()
                             ) ||
                             ["prev", "next", "nxt"].some((r) =>
                                 typeof a.className === "string" && a.className.includes(r)

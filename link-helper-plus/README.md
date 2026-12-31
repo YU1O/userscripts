@@ -4,7 +4,7 @@
 
 基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简，遵循 GPL-3.0。保留四项功能：网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
 
-当前版本 **3.0.5**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **3.0.6**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 安装
 
@@ -21,8 +21,7 @@
 
 - 每次发版**必须递增 `@version`**，管理器靠版本号判断是否有更新，只改内容不改号不会拉取；
 - 每次发版另外打一个 `link-helper-plus-v<版本号>` 的 tag 用来回溯任意一版。tag 不参与更新地址；
-- jsDelivr 的 `@main` 约有 12 小时缓存，连「分支 → 提交」的解析结果也一起缓存。推送后可打开 <https://purge.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js> 刷新，但实测不保证立刻生效；想马上用上新内容，最可靠的是在管理器编辑器里粘贴一次，等缓存自然过期后自动更新会恢复；
-- 若从 GreasyFork 安装，GreasyFork 会剥掉这两个字段并接管更新，请以那边为准。
+- jsDelivr 的 `@main` 约有 12 小时缓存，连「分支 → 提交」的解析结果也一起缓存。推送后可打开 <https://purge.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js> 刷新，但实测不保证立刻生效；想马上用上新内容，最可靠的是在管理器编辑器里粘贴一次，等缓存自然过期后自动更新会恢复。
 
 ## 功能
 
@@ -35,14 +34,14 @@
 - 可识别：`http(s)://`、`www.` 与裸域名（可带路径）、邮箱（生成 `mailto:`）、`magnet:?xt=urn:btih:` 磁力链、`ed2k://`、`thunder://`；贴吧帖子正文里额外支持 `/s/xxx` 形式的百度网盘短路径
 - 跳过：文本长度达到上限（默认 500，配置面板可在 200–800 调整）；文本包含 `flashget://`、`qqdl://`、`tg://`、`ss://`、`ssr://`、`vmess://`、`trojan://`、`115://`、`aliyunpan://`、`bdpan://`、`BDLINK` 等协议；父级文本含 SHA1 / SHA256 / MD5；贴吧页面只转换帖子正文范围
 - 生成的链接再点击时按正常链接处理：网盘填码、自动打开、新标签打开都会生效
-- 转换生成的所有链接强制显示为蓝色（`#00699d`，与 B 站文章内视频链接同色）带下划线，不受站点自身 `a` 样式影响
+- 转换生成的所有链接强制显示为蓝色（`#00699d`，与 B 站文章内视频链接同色）带下划线，不受站点自身 `a` 样式影响；链接末尾的句号、逗号等标点不会被吞进链接
 - 与原版 2.0.2 的差异：不再把裸的 40 位 hex / 32 位 base32 哈希当成磁力链（只认完整的 `magnet:?xt=urn:btih:` 链接）
 
 ### 2. 移除链接重定向
 
 点击链接时自动去掉被中转/跳转包裹的地址，分三部分：
 
-- **通用净化**：从查询参数或 `/go/`、`/goto/`、`/link/` 路径里解出真实地址，Base64 包裹的也能解；链接 title 追加 `【净化】` 或 `【Base64】` 标记。登录/注册/退出类链接与一份常见站点黑名单里的链接不处理
+- **通用净化**：从查询参数或 `/go/`、`/goto/`、`/link/` 路径里解出真实地址（支持一层或两层 URL 编码），Base64 包裹的也能解；链接 title 追加 `【净化】` 或 `【Base64】` 标记。登录/注册/退出类链接与一份常见站点黑名单里的链接不处理
 - **链接文字替换**：当链接是 4 类特定跳转前缀（百度 `jump.bdimg.com` / `jump2.bdimg.com` 的 safecheck、`iphone.myzaker.com`、`www.coolapp.wang/goto/`）且链接文字本身是网址时，把 href 换成文字里的地址，title 追加 `【替换】`
 - 配置里可一键关闭整套功能（`excludeAll`），或维护例外域名（`excludeHosts`）让指定站点的链接不净化、不替换
 - 与原版 2.0.2 的差异：删除全部站点特判（NGA、YouTube、Facebook、Twitter、小众软件、语雀等）与「未收录前缀弹窗 + 记忆」
