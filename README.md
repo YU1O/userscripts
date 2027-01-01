@@ -13,6 +13,7 @@
 - 源码：[link-helper-plus/link-helper-plus.user.js](link-helper-plus/link-helper-plus.user.js)
 - 说明：[link-helper-plus/README.md](link-helper-plus/README.md)
 - 更新日志：[link-helper-plus/CHANGELOG.md](link-helper-plus/CHANGELOG.md)
+- 维护与测试：[link-helper-plus/MAINTAINING.md](link-helper-plus/MAINTAINING.md)
 
 ## 许可
 

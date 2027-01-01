@@ -83,6 +83,10 @@
 - 8 条 `@exclude` 在页面加载时排除协作文档 / 编辑器站点（kdocs、Google Docs、Notion、wolai、语雀 `/edit`、写作猫、mail 等），`@noframes` 不在 iframe 中运行
 - 依赖 jQuery 4.1.0 与 SweetAlert2 11.27.2，均通过 jsDelivr 的 `@require` 引入
 
+## 维护与测试
+
+回归测试位于 `tests/`，需要 Node.js 18+ 与本机 Chrome / Chromium / Edge。在脚本目录执行 `npm test`（或 `node tests/run.mjs`）即可运行核心、纯函数和配置面板三组测试；找不到浏览器时可设置 `CHROME_PATH`。详细维护流程见 [MAINTAINING.md](MAINTAINING.md)。
+
 ## 许可
 
 GPL-3.0。原作者「一个北七」，重写精简与维护 YU1O；原作者署名与许可证声明均予保留，图标已重新设计并保存在 `icon.png`，全文见仓库根目录 [LICENSE](../LICENSE)。

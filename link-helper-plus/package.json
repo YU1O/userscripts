@@ -1,0 +1,11 @@
+{
+  "name": "link-helper-plus",
+  "private": true,
+  "description": "链接助手用户脚本的本地回归测试",
+  "scripts": {
+    "test": "node tests/run.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
