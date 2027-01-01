@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.1.7
+// @version         3.1.8
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -758,6 +758,9 @@ $(function () {
                 }
             `);
 
+            // ===== 配置面板模块 =====
+            // 面板样式、删除确认与设置弹窗都封装在 SettingsPanel 内，对外只暴露 open()。
+            const SettingsPanel = (() => {
             // 配置面板样式体积较大，只在第一次打开面板时注入
             const PANEL_CSS = `
                 .lh-popup {
@@ -1859,7 +1862,10 @@ $(function () {
                 });
             }
 
-            t.registerMenu('🔗配置', showSettings);
+            return { open: showSettings };
+            })();
+
+            t.registerMenu('🔗配置', () => SettingsPanel.open());
             
             function listener(obj) {
                 let e = obj.originalEvent.explicitOriginalTarget || obj.originalEvent.target,
