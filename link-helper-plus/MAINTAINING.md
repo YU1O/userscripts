@@ -83,6 +83,7 @@ npm test
 ```powershell
 cd C:\Projects\userscripts\link-helper-plus
 npm run check-sites                                  # 或 node tools/check-sites.mjs
+node tools/check-sites.mjs --host pan.baidu.com      # 只复测指定域名，可重复或用逗号分隔
 node tools/check-sites.mjs --json                    # 输出 JSON
 node tools/check-sites.mjs --timeout 8000 --concurrency 6 --strict
 ```
@@ -90,7 +91,9 @@ node tools/check-sites.mjs --timeout 8000 --concurrency 6 --strict
 - **正常**：DNS 可解析，首页返回 2xx/3xx 且没有跳转到其它域名
 - **注意**：能连上但需要人工判断，包括首页 4xx/5xx、跳转到其它域名（如镜像换域、登录跳转），以及 DNS 正常但连接超时（可能是本机网络或代理限制）
 - **失败**：DNS 解析失败，或 HTTPS / HTTP 都无法连接（非超时类错误）
+- `--host <域名>` 只检查指定域名（可重复或用逗号分隔）；域名不在脚本数据中时会提示，全部未命中时退出码为 1
 - `--strict` 在存在「失败」时以退出码 1 结束，方便接入定时任务
+- 脚本用 Node 自带 fetch，默认不走系统代理；需要走代理时设置 `HTTPS_PROXY` 环境变量并用 Node 22+ 的 `--use-env-proxy` 运行，例如 `node --use-env-proxy tools/check-sites.mjs`
 - `HOST_RULES` 中的正则别名域名无法自动枚举，不在巡检范围；`cloudreve` 是通用占位键，同样跳过
 - 巡检只说明域名当前能否访问，不代表填码选择器仍然有效；选择器仍按上面的流程人工核对
 

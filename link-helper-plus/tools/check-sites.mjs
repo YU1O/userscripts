@@ -6,7 +6,7 @@
 // 只检测、只报告，不修改脚本或任何规则；域名可达不代表填码选择器仍然有效。
 //
 // 用法：
-//   node tools/check-sites.mjs [--timeout 8000] [--concurrency 6] [--json] [--strict]
+//   node tools/check-sites.mjs [--timeout 8000] [--concurrency 6] [--host <域名>[,<域名>...]] [--json] [--strict]
 
 import dns from "node:dns/promises";
 import { readFileSync } from "node:fs";
@@ -20,15 +20,34 @@ const UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 function parseArgs(argv) {
-    const opts = { timeout: 8000, concurrency: 6, json: false, strict: false, help: false };
+    const opts = { timeout: 8000, concurrency: 6, json: false, strict: false, help: false, hosts: [] };
     for (let i = 0; i < argv.length; i++) {
-        const a = argv[i];
-        if (a === "--json") opts.json = true;
-        else if (a === "--strict") opts.strict = true;
-        else if (a === "-h" || a === "--help") opts.help = true;
-        else if (a === "--timeout") opts.timeout = Number(argv[++i]);
-        else if (a === "--concurrency") opts.concurrency = Number(argv[++i]);
-        else throw new Error(`未知参数：${a}`);
+        let arg = argv[i];
+        let inline;
+        const eq = arg.indexOf("=");
+        if (arg.startsWith("--") && eq > 2) {
+            inline = arg.slice(eq + 1);
+            arg = arg.slice(0, eq);
+        }
+        const takeValue = () => {
+            if (inline !== undefined) return inline;
+            i++;
+            return argv[i];
+        };
+
+        if (arg === "--json") opts.json = true;
+        else if (arg === "--strict") opts.strict = true;
+        else if (arg === "-h" || arg === "--help") opts.help = true;
+        else if (arg === "--timeout") opts.timeout = Number(takeValue());
+        else if (arg === "--concurrency") opts.concurrency = Number(takeValue());
+        else if (arg === "--host") {
+            const value = takeValue();
+            if (typeof value !== "string") throw new Error("--host 缺少域名");
+            for (const part of value.split(",")) {
+                const host = part.trim().toLowerCase();
+                if (host && !opts.hosts.includes(host)) opts.hosts.push(host);
+            }
+        } else throw new Error(`未知参数：${argv[i]}`);
     }
     if (!Number.isFinite(opts.timeout) || opts.timeout < 1000) throw new Error("timeout 需为不小于 1000 的毫秒数");
     if (!Number.isFinite(opts.concurrency) || opts.concurrency < 1) throw new Error("concurrency 需为正整数");
@@ -112,13 +131,22 @@ function collectDomains(source) {
     return [...domains.values()];
 }
 
+const MESSAGE_CODE_RE =
+    /\b(?:E[A-Z]{3,}|CERT_[A-Z_]+|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_[A-Z_]+|ERR_[A-Z0-9_]+|UND_ERR_[A-Z0-9_]+)\b/;
+
 function errorCode(err) {
     if (!err) return "UNKNOWN";
     if (err.name === "TimeoutError" || err.name === "AbortError") return "TIMEOUT";
-    if (err.cause && err.cause.code) return err.cause.code;
+    const cause = err.cause;
+    if (cause && cause.code) return cause.code;
     if (err.code) return err.code;
-    if (err.cause && err.cause.message) return err.cause.message;
-    return err.message || String(err);
+    if (cause && Array.isArray(cause.errors)) {
+        for (const sub of cause.errors) if (sub && sub.code) return sub.code;
+    }
+    const text = (cause && cause.message) || err.message || "";
+    const matched = MESSAGE_CODE_RE.exec(text);
+    if (matched) return matched[0];
+    return text || String(err);
 }
 
 async function fetchOnce(url, timeout) {
@@ -150,7 +178,7 @@ async function probe(startUrl, timeout) {
         }
         hops.push({ url, status: res.status });
         if (res.status >= 300 && res.status < 400 && res.location) {
-            if (i === MAX_REDIRECTS) return { hops, url, status: res.status, tooMany: true };
+            if (i === MAX_REDIRECTS) return { hops, url, status: res.status, tooMany: true, nextLocation: res.location };
             let next;
             try {
                 next = new URL(res.location, url);
@@ -212,12 +240,6 @@ async function checkOne(entry, timeout) {
         schemeNote = `HTTPS 失败（${httpsError}），HTTP 可达`;
     }
 
-    if (probed.error) {
-        result.http = "-";
-        result.detail = `连接失败：${probed.error}`;
-        return result;
-    }
-
     const hopCount = probed.hops.length - 1;
     result.http = String(probed.status) + (hopCount > 0 ? `（${hopCount} 跳）` : "");
     result.finalUrl = probed.url;
@@ -229,7 +251,11 @@ async function checkOne(entry, timeout) {
 
     if (probed.tooMany) {
         result.level = "warn";
-        notes.push(`重定向超过 ${MAX_REDIRECTS} 次，最后到 ${finalHost}`);
+        let nextTarget = "";
+        if (probed.nextLocation) {
+            try { nextTarget = new URL(probed.nextLocation, probed.url).host.toLowerCase(); } catch {}
+        }
+        notes.push(`重定向超过 ${MAX_REDIRECTS} 次${nextTarget ? `，下一个目标是 ${nextTarget}` : ""}`);
     } else if (probed.badLocation) {
         result.level = "warn";
         notes.push(`重定向目标无法识别：${probed.badLocation}`);
@@ -287,12 +313,31 @@ function renderTable(results) {
 async function main() {
     const opts = parseArgs(process.argv.slice(2));
     if (opts.help) {
-        console.log("用法：node tools/check-sites.mjs [--timeout 8000] [--concurrency 6] [--json] [--strict]");
+        console.log("用法：node tools/check-sites.mjs [选项]");
+        console.log("  --timeout <毫秒>       单次请求超时（默认 8000，最小 1000）");
+        console.log("  --concurrency <数量>   并发数（默认 6）");
+        console.log("  --host <域名,...>      只检查指定域名，可重复传参或用逗号分隔");
+        console.log("  --json                 输出 JSON");
+        console.log("  --strict               存在「失败」时以退出码 1 结束");
+        console.log("  -h, --help             显示本帮助");
         return;
     }
 
     const source = readFileSync(SCRIPT_PATH, "utf8");
-    const entries = collectDomains(source);
+    let entries = collectDomains(source);
+    if (opts.hosts.length) {
+        const wanted = new Set(opts.hosts);
+        const filtered = entries.filter((entry) => wanted.has(entry.host));
+        const matched = new Set(filtered.map((entry) => entry.host));
+        const missing = opts.hosts.filter((host) => !matched.has(host));
+        if (missing.length) console.error(`未在脚本站点数据中找到：${missing.join("、")}`);
+        entries = filtered;
+        if (!entries.length) {
+            console.error("没有匹配 --host 的域名，已退出");
+            process.exitCode = 1;
+            return;
+        }
+    }
     if (!entries.length) throw new Error("没有从脚本里读到任何域名");
 
     const results = new Array(entries.length);
