@@ -15,6 +15,8 @@ userscripts/
    ├─ MAINTAINING.md                  # 本文件
    ├─ package.json                    # 仅提供测试入口，无运行时依赖
    ├─ icon.png
+   ├─ tools/
+   │  └─ check-sites.mjs              # 站点域名存活巡检（只出报告）
    └─ tests/
       ├─ run.mjs                      # 统一回归测试入口
       ├─ server-core.js               # 核心 / 纯函数测试页面
@@ -73,6 +75,24 @@ npm test
 5. 确认已失效或误加的规则要连同别名一起删除，并同步修正测试和文档
 
 无需提取码的站点维护在 `SITE_DATA.pans`；该名单也用于文本转链接后的自动打开，改动时同步更新纯函数测试里的数量和 README。
+
+## 域名存活巡检
+
+`tools/check-sites.mjs` 会从脚本里读取 `SITE_DATA.sites`、`SITE_DATA.pans`、`HOST_ALIASES`、`CTPAN_HOSTS`、`CLOUDREVE_HOSTS` 的域名，逐个做 DNS 解析和 HTTPS 首页探测，输出「正常 / 注意 / 失败」报告。它只检测、只出报告，不会改动脚本或规则。
+
+```powershell
+cd C:\Projects\userscripts\link-helper-plus
+npm run check-sites                                  # 或 node tools/check-sites.mjs
+node tools/check-sites.mjs --json                    # 输出 JSON
+node tools/check-sites.mjs --timeout 8000 --concurrency 6 --strict
+```
+
+- **正常**：DNS 可解析，首页返回 2xx/3xx 且没有跳转到其它域名
+- **注意**：能连上但需要人工判断，包括首页 4xx/5xx、跳转到其它域名（如镜像换域、登录跳转），以及 DNS 正常但连接超时（可能是本机网络或代理限制）
+- **失败**：DNS 解析失败，或 HTTPS / HTTP 都无法连接（非超时类错误）
+- `--strict` 在存在「失败」时以退出码 1 结束，方便接入定时任务
+- `HOST_RULES` 中的正则别名域名无法自动枚举，不在巡检范围；`cloudreve` 是通用占位键，同样跳过
+- 巡检只说明域名当前能否访问，不代表填码选择器仍然有效；选择器仍按上面的流程人工核对
 
 ## 修改时的兼容性约定
 

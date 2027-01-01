@@ -2,6 +2,12 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.2.6 (2027-01-01) — 域名存活巡检与失效域名清理
+
+- 新增 `tools/check-sites.mjs` 域名存活巡检工具（`npm run check-sites`）：读取 `SITE_DATA.sites`、`SITE_DATA.pans`、`HOST_ALIASES`、`CTPAN_HOSTS`、`CLOUDREVE_HOSTS` 的域名做 DNS 与 HTTPS 探测，输出正常 / 注意 / 失败报告；只检测、不改规则。
+- 按巡检与复测结果移除 9 个已失效域名：`CTPAN_HOSTS` 移除 `dl.sixyin.com`、`dl.ooopn.com`、`u.yfxj91.top`；`CLOUDREVE_HOSTS` 移除 `my-file.cn`、`pan.oddba.cn`、`pan.adycloud.com`、`pan.yrxitong.com`、`disk.onji.cn`、`ilolita945.softether.net:5212`。
+- `MAINTAINING.md` 补充域名存活巡检的用法说明，`package.json` 增加 `check-sites` 脚本入口。
+
 ## 3.2.5 (2027-01-01) — 文本转链接、提取码规则与站点补充
 
 - 文本转链接跳过 `contentEditable` 编辑区，避免在在线编辑器、富文本框内把文本替换成链接影响光标和编辑。

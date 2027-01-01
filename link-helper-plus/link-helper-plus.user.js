@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.2.5
+// @version         3.2.6
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -169,9 +169,8 @@ $(function () {
             [/^(?:[a-z\d]+\.link\.)?(?:www\.)?yunpan\.(?:360\.cn|cn|com)$/, "yunpan.360.cn"],
             [/^(?:www\.)?115cdn\.com$/, "115.com"],
         ],
-        CTPAN_HOSTS = new Set(["dl.sixyin.com", "dw.yxssp.com", "down.sxpdf.com", "dl.ooopn.com", "pd.ggtrj.com", "72k.us", "u.yfxj91.top"]),
-        CLOUDREVE_HOSTS = new Set(["cloud.qingstore.cn", "cncncloud.com", "ilolita945.softether.net:5212", "my-file.cn",
-            "pan.bilnn.com", "drive.dnxshare.cn", "pan.mba", "pan.oddba.cn", "pan.adycloud.com", "pan.yrxitong.com", "disk.onji.cn", "www.naikuai.cn"]),
+        CTPAN_HOSTS = new Set(["dw.yxssp.com", "down.sxpdf.com", "pd.ggtrj.com", "72k.us"]),
+        CLOUDREVE_HOSTS = new Set(["cloud.qingstore.cn", "cncncloud.com", "pan.bilnn.com", "drive.dnxshare.cn", "pan.mba", "www.naikuai.cn"]),
         HOST_ALIASES = new Map([
             ["1drv.ms", "onedrive.live.com"],
             ["alywp.net", "www.alipan.com"],
