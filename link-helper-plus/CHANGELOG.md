@@ -2,6 +2,20 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.1.3 (2027-01-01) — 真实站点回归修复
+
+- 百度网盘：`pan.baidu.com` 的按钮选择器增加 `.verify-submit`，兼容新版企业版验证页 `pan.baidu.com/e/verify`；删除已失效的 `eyun.baidu.com` 站点规则（旧域名现在只会跳到企业版宣传页）。
+- 城通网盘：适配改版后的分享页，输入框改为 `#ct-passcode, #passcode`，按钮改为 `button.ct-button-primary, button[type="submit"], button.btn-primary`，同时兼容旧页面。
+- 360 安全云盘：域名映射补充新版分享子域 `*.link.yunpan.com`，原有输入框 / 按钮选择器保持不变。
+- 删除文叔叔站点规则及 `wenshushu` / `wenxiaozhan` / `wss.*` 相关域名映射：当前公开分享页无需填码，旧选择器也不再出现。
+- 小修清理：`@icon` 从 Gitee 地址迁到仓库内 `link-helper-plus/icon.png`（通过 jsDelivr 访问）并重新设计图标；配置面板中删除站点 / 域名时的原生 `confirm()` 统一改为 SweetAlert2 确认弹窗，确认或取消后自动回到配置面板。
+
+## 3.1.2 (2027-01-01) — 优化提取码扫描性能
+
+- 提取码扫描的兄弟节点读取从 `innerText` 改为 `textContent`，避免多次同步重排；跳过 `script` / `style` / `noscript` / `template` 节点。
+- 给扫描加预算：最多检查 500 个节点、200000 个字符，超出上限时记录日志并停止，避免长帖/评论区卡顿。
+- `mapHost` 的正则规则、硬编码域名名单和别名表改为模块级预编译/缓存；`addCode` 的站点匹配列表、提取码正则，以及 `autoFill` 重试时的提取码正则均按站点缓存，不再每次点击/重试重新构造。
+
 ## 3.1.1 (2027-01-01) — 升级前端依赖
 
 - jQuery 3.5.1 → 4.1.0，SweetAlert2 10.15.5 → 11.27.2；pcbeta 站点单独引入的 SweetAlert2 CSS 同步升到 11.27.2。

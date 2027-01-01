@@ -3,11 +3,11 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.1.1
+// @version         3.1.3
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
-// @icon            https://gitee.com/oneNorth7/pics/raw/master/picgo/link-helper.png
+// @icon            https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/icon.png
 // @compatible      chrome 90+
 // @compatible      firefox 90+
 // @compatible      edge Latest
@@ -120,6 +120,87 @@ $(function () {
         },
     };
 
+    const exactCodeReCache = new Map(),
+        scanCodeReCache = new Map(),
+        hashCodeReCache = new Map(),
+        otherMatcherCache = new Map(),
+        MAX_SCAN_NODES = 500,
+        MAX_SCAN_CHARS = 200000,
+        SKIP_SCAN_TAGS = new Set(["script", "style", "noscript", "template"]),
+        SKIP_SCAN_SELECTOR = "script, style, noscript, template",
+        HOST_RULES = [
+            [/^yun\.baidu\.com$/, "pan.baidu.com"],
+            [/^(?:www\.)?123pan\.com$/, "www.123pan.com"],
+            [/^(?:www\.)?123pan\.cn$/, "www.123pan.com"],
+            [/^(?:www\.)?123(?:245|254|278|294|624|641|684|842|860|865|912|952|957)\.com$/, "www.123pan.com"],
+            [/(?:^|\.)share\.123pan\.cn$/, "www.123pan.com"],
+            [/^(?:www\.)?(?:alipan|aliyundrive)\.com$/, "www.alipan.com"],
+            [/^(?:www\.)?(?:yun|caiyun)\.139\.com$/, "yun.139.com"],
+            [/(?:^|\.)lanzou(?:[eijlpqtvwxy])?\.com$/, "lanzou.com"],
+            [/^(?:[a-z]\d{3}|\d{3}[a-z]|t00y|\w+\.(?:ctfile|pipipan))\.com$|^ctfile\.\w+\.cn$/, "ctfile.com"],
+            [/^ct\.\w+\.(?:com|me|org)$/, "ctfile.com"],
+            [/^[\w-]+-my\.sharepoint\.(?:com|cn)$/, "my.sharepoint.com"],
+            [/^(?:[a-z\d]+\.link\.)?(?:www\.)?yunpan\.(?:360\.cn|cn|com)$/, "yunpan.360.cn"],
+            [/^(?:www\.)?115cdn\.com$/, "115.com"],
+        ],
+        CTPAN_HOSTS = new Set(["dl.sixyin.com", "dw.yxssp.com", "down.sxpdf.com", "dl.ooopn.com", "pd.ggtrj.com", "72k.us", "u.yfxj91.top"]),
+        CLOUDREVE_HOSTS = new Set(["cloud.qingstore.cn", "cncncloud.com", "ilolita945.softether.net:5212", "my-file.cn",
+            "pan.bilnn.com", "drive.dnxshare.cn", "pan.mba", "pan.oddba.cn", "pan.adycloud.com", "pan.yrxitong.com", "disk.onji.cn", "www.naikuai.cn"]),
+        HOST_ALIASES = new Map([
+            ["1drv.ms", "onedrive.live.com"],
+            ["alywp.net", "www.alipan.com"],
+            ["www.yun.cn", "drive.uc.cn"],
+            ["yun.cn", "drive.uc.cn"],
+            ["guangyapan.com", "www.guangyapan.com"],
+        ]);
+
+    function getExactCodeRe(regStr) {
+        let re = exactCodeReCache.get(regStr);
+        if (!re) {
+            re = new RegExp("^(?:" + regStr + ")$", "i");
+            exactCodeReCache.set(regStr, re);
+        }
+        return re;
+    }
+
+    function getScanCodeRe(regStr) {
+        let re = scanCodeReCache.get(regStr);
+        if (!re) {
+            re = new RegExp(
+                "\\s*(?:提[取示]|访问|查阅|取件|密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
+                    regStr +
+                    ")|^[码碼]?[】\\])）]?\\s*[:：【\\[ （(]*\\s*(" +
+                    regStr +
+                    ")[】\\])）]?" + "$",
+                "i"
+            );
+            scanCodeReCache.set(regStr, re);
+        }
+        return re;
+    }
+
+    function getHashCodeRe(regStr) {
+        let re = hashCodeReCache.get(regStr);
+        if (!re) {
+            re = new RegExp("#(" + regStr + ")");
+            hashCodeReCache.set(regStr, re);
+        }
+        return re;
+    }
+
+    function getOtherMatchers(mapped, sites) {
+        let other = otherMatcherCache.get(mapped);
+        if (!other) {
+            other = Object.keys(sites).filter(s => s !== mapped);
+            if (mapped !== "lanzou.com")
+                other.push(/lanzou(?:[eijlpqtvwxy])?\.com/i);
+            if (mapped !== "ctfile.com")
+                other.push(/(?:[a-z]\d{3}|\d{3}[a-z]|t00y)\.com|\.ctfile\.com/i);
+            otherMatcherCache.set(mapped, other);
+        }
+        return other;
+    }
+
     let host_suffix = "(?:com|cn|org|net|info|tv|cc|gov|edu|nz|me|io|ke|im|top|xyz|app|moe|in|pw|one|co|ml|art|vip|cam|fun)\\b",
         http_re_str = "(?:https?:\\/\\/|www\\.)[-\\w_.~/=?&#%+:!*@]+|(?<!@)(?:\\w[-\\w._]*\\." + host_suffix + ")(?:\\/[-\\w_.~/=?&#%+:!*@\\u4e00-\\u9fa5]*)?",
         bdpan_re_str = "(?:\\/?s)?\\/[-\\w_]{23}|(?:\\/?s)?\\/\\w{6,8}",
@@ -140,18 +221,11 @@ $(function () {
     let YunDisk = {
         sites: {
             "pan.baidu.com": {
-                // 百度云
+                // 百度云（含企业版验证页）
                 inputSelector: "#accessCode",
-                buttonSelector: "#submitBtn",
+                buttonSelector: "#submitBtn, .verify-submit",
                 regStr: "[a-z\\d]{4}",
                 redirect: { pathname: {"/wap/": "/share/"} },
-            },
-
-            "eyun.baidu.com": {
-                // 百度企业网盘
-                inputSelector: "input.share-access-code",
-                buttonSelector: "a.g-button",
-                regStr: "[a-z\\d]{4,6}",
             },
 
             "cloud.189.cn": {
@@ -184,8 +258,8 @@ $(function () {
 
             "ctfile.com": {
                 // 城通网盘
-                inputSelector: "#passcode",
-                buttonSelector: "button.btn-primary",
+                inputSelector: "#ct-passcode, #passcode",
+                buttonSelector: 'button.ct-button-primary, button[type="submit"], button.btn-primary',
                 regStr: "[a-z\\d]{4,6}",
                 timeout: 500,
             },
@@ -238,15 +312,6 @@ $(function () {
                 timeout: 500,
                 password: true,
                 cleanHash: true,
-            },
-            
-            "www.wenshushu.cn": {
-                // 文叔叔
-                inputSelector: "input.ivu-input",
-                buttonSelector: "button.m-mg_t40",
-                regStr: "[a-z\\d]{4,8}",
-                timeout: 1000,
-                inputEvent: true,
             },
             
             "www.jianguoyun.com": {
@@ -377,46 +442,16 @@ $(function () {
         ],
 
         mapHost(host) {
-            let dict = {
-                "^yun\\.baidu\\.com$": "pan.baidu.com",
-                "^(?:www\\.)?123pan\\.com$": "www.123pan.com",
-                "^(?:www\\.)?123pan\\.cn$": "www.123pan.com",
-                "^(?:www\\.)?123(?:245|254|278|294|624|641|684|842|860|865|912|952|957)\\.com$": "www.123pan.com",
-                "(?:^|\\.)share\\.123pan\\.cn$": "www.123pan.com",
-                "^(?:www\\.)?(?:alipan|aliyundrive)\\.com$": "www.alipan.com",
-                "^(?:www\\.)?(?:yun|caiyun)\\.139\\.com$": "yun.139.com",
-                "(?:^|\\.)lanzou(?:[eijlpqtvwxy])?\\.com$": "lanzou.com",
-                "^(?:[a-z]\\d{3}|\\d{3}[a-z]|t00y|\\w+\\.(?:ctfile|pipipan))\\.com$|^ctfile\\.\\w+\\.cn$": "ctfile.com",
-                "^ct\\.\\w+\\.(?:com|me|org)$": "ctfile.com",
-                "^[\\w-]+-my\\.sharepoint\\.(?:com|cn)$": "my.sharepoint.com",
-                "^(?:\\w{6}\\.link\\.)?yunpan\\.360\\.cn$|^(?:www\\.)?yunpan\\.(?:cn|com)$": "yunpan.360.cn",
-                "^(?:www\\.)?115cdn\\.com$": "115.com",
-                "^(?:www\\.)?wenshushu\\.(?:cn|com)$": "www.wenshushu.cn",
-                "^(?:www\\.)?wenxiaozhan\\.(?:cn|com|net)$": "www.wenshushu.cn",
-                "^(?:[^.]+\\.)?wss\\.(?:cn|cc|email|ink|pet|show|zone)$|^wss1\\.cn$": "www.wenshushu.cn",
-            };
-            
-            for (let key in dict)
-                if (host.match(key))
-                    return host.replace(host, dict[key]);
+            for (let [re, target] of HOST_RULES)
+                if (re.test(host))
+                    return target;
 
-            if (t.get("ctpanHosts", []).concat(["dl.sixyin.com", "dw.yxssp.com", "down.sxpdf.com", "dl.ooopn.com", "pd.ggtrj.com", "72k.us", "u.yfxj91.top"]).includes(host))
-                return host.replace(host, "ctfile.com");
-            if (t.get("cloudreveHosts", []).concat(["cloud.qingstore.cn", "cncncloud.com", "ilolita945.softether.net:5212", "my-file.cn",
-                      "pan.bilnn.com", "drive.dnxshare.cn", "pan.mba", "pan.oddba.cn", "pan.adycloud.com", "pan.yrxitong.com", "disk.onji.cn", "www.naikuai.cn"]).includes(host))
-                return host.replace(host, "cloudreve");
+            if (CTPAN_HOSTS.has(host) || t.get("ctpanHosts", []).includes(host))
+                return "ctfile.com";
+            if (CLOUDREVE_HOSTS.has(host) || t.get("cloudreveHosts", []).includes(host))
+                return "cloudreve";
 
-            let mapped = {
-                "1drv.ms": "onedrive.live.com",
-                "alywp.net": "www.alipan.com",
-                "www.yun.cn": "drive.uc.cn",
-                "yun.cn": "drive.uc.cn",
-                "guangyapan.com": "www.guangyapan.com",
-            }[host];
-            if (mapped)
-                return host.replace(host, mapped);
-            
-            return host;
+            return HOST_ALIASES.get(host) || host;
         },
 
         redirect(a, d) {
@@ -485,7 +520,7 @@ $(function () {
                     else if (button[0]) button[0].click();
                 }
 
-                let codeRe = RegExp("^(?:" + site.regStr + ")$", "i"),
+                let codeRe = getExactCodeRe(site.regStr),
                     pwdParam = typeof site.password === "string" ? site.password : "password",
                     candidates = [t.search(location, ["password", "pwd", pwdParam]), t.safeDecode(t.hashcode())];
                 if (site.store) candidates.unshift(t.get(host, false));
@@ -546,13 +581,9 @@ $(function () {
             let mapped = this.mapHost(a.host),
                 site = this.sites[mapped];
             if (site && site.regStr) {
-                let codeRe = new RegExp("^(?:" + site.regStr + ")$", "i"),
-                    other = Object.keys(this.sites).filter(s => s !== mapped),
+                let codeRe = getExactCodeRe(site.regStr),
+                    other = getOtherMatchers(mapped, this.sites),
                     pwdParam = typeof site.password === "string" ? site.password : "password";
-                if (mapped !== "lanzou.com")
-                    other.push(/lanzou(?:[eijlpqtvwxy])?\.com/i);
-                if (mapped !== "ctfile.com")
-                    other.push(/(?:[a-z]\d{3}|\d{3}[a-z]|t00y)\.com|\.ctfile\.com/i);
 
                 if (site.redirect) this.redirect(a, site.redirect);
                 
@@ -573,7 +604,7 @@ $(function () {
                 }
 
                 if (site.password) {
-                    let result = t.safeDecode(a.hash).match("#(" + site.regStr + ")");
+                    let result = t.safeDecode(a.hash).match(getHashCodeRe(site.regStr));
                     if (result) {
                         if (!t.search(a, ["password", "pwd", pwdParam]))
                                 a.search = a.search ? a.search + "&" + pwdParam + "=" + encodeURIComponent(result[1]) : pwdParam + "=" + encodeURIComponent(result[1]);
@@ -582,17 +613,13 @@ $(function () {
                 }
                 
                 if (!codeRe.test(t.safeDecode(t.hashcode(a))) && !codeRe.test(t.search(a, ["password", "pwd", pwdParam]))) {
-                    let reg = new RegExp(
-                            "\\s*(?:提[取示]|访问|查阅|取件|密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
-                                site.regStr +
-                                ")|^[码碼]?[】\\])）]?\\s*[:：【\\[ （(]*\\s*(" +
-                                site.regStr +
-                                ")[】\\])）]?" + "$",
-                            "i"
-                        ),
+                    let reg = getScanCodeRe(site.regStr),
                         code = reg.exec($(a).text().trim());
                     if (code && (/^http/.test(code[1]) || /^http/.test(code[2])))
                         code = null;
+                    let scannedNodes = 0,
+                        scannedChars = 0,
+                        budgetHit = false;
                     for (
                         let i = 10, current = a;
                         current && current.localName != "body" && !code && i > 0;
@@ -601,16 +628,36 @@ $(function () {
                         let next = current;
                         while (!code) {
                             if (!next) break;
-                            else if (next.nodeValue) code = reg.exec(next.nodeValue.trim());
-                            else if (!other.some(s => s instanceof RegExp ? s.test(next.textContent || "") : (next.textContent || "").includes(s)))
-                                code = reg.exec(next.innerText.trim());
+                            if (scannedNodes >= MAX_SCAN_NODES || scannedChars >= MAX_SCAN_CHARS) {
+                                budgetHit = true;
+                                break;
+                            }
+                            scannedNodes++;
+                            let text = null;
+                            if (next.nodeValue) {
+                                text = next.nodeValue;
+                            } else if (!SKIP_SCAN_TAGS.has(next.localName)) {
+                                let rawText = next.textContent || "";
+                                if (!other.some(s => s instanceof RegExp ? s.test(rawText) : rawText.includes(s)))
+                                    text = typeof next.querySelector === "function" && next.querySelector(SKIP_SCAN_SELECTOR)
+                                        ? (next.innerText || "")
+                                        : rawText;
+                            }
 
-                            if (code && (/^http/.test(code[1]) || /^http/.test(code[2])))
-                            code = null;
-                            
+                            if (text) {
+                                if (text.length > MAX_SCAN_CHARS - scannedChars)
+                                    text = text.slice(0, MAX_SCAN_CHARS - scannedChars);
+                                scannedChars += text.length;
+                                code = reg.exec(text.trim());
+                                if (code && (/^http/.test(code[1]) || /^http/.test(code[2])))
+                                    code = null;
+                            }
+
                             next = next.nextSibling;
                         }
+                        if (budgetHit) break;
                     }
+                    if (budgetHit) t.clog("提取码扫描达到上限!");
 
                     if (code) {
                         let c = code[1] || code[2];
@@ -808,6 +855,18 @@ $(function () {
                 }
             `);
             
+            function confirmDelete(text) {
+                return Swal.fire({
+                    title: "确认删除？",
+                    text,
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: "删除",
+                    cancelButtonText: "取消",
+                    reverseButtons: true,
+                }).then(result => result.isConfirmed);
+            }
+            
             function showSettings() {
                 let html = `<ul class="lh-menu">
                     <li class="lh-item">
@@ -895,25 +954,19 @@ $(function () {
                             
                             select("autoClickSites", "#autoClick");
                             
-                            $("#removeAutoClick").on("click", o => {
+                            $("#removeAutoClick").on("click", async o => {
                                 let autoClickSites = t.get("autoClickSites", []),
                                     select = $("#autoClickSites"),
                                     selected = select[0].selectedOptions[0],
                                     value = selected.value;
-                                if (confirm(`是否删除自动打开站点[${value}]`)) {
-                                    autoClickSites = autoClickSites.filter(s => s != value)
-                                    selected.remove();
+                                if (await confirmDelete(`是否删除自动打开站点[${value}]？`)) {
+                                    autoClickSites = autoClickSites.filter(s => s != value);
                                     if (autoClickSites.length)
                                         t.set("autoClickSites", autoClickSites);
-                                    else {
+                                    else
                                         t.delete("autoClickSites");
-                                        $("#autoClick").show();
-                                        select.hide();
-                                        $("#removeAutoClick").hide();
-                                    }
-                                    if (value === locHost)
-                                        $("#autoClick").show();
                                 }
+                                showSettings();
                             });
                             
                             $("#autoClick").on("click", o => {
@@ -933,28 +986,19 @@ $(function () {
                             
                             select("defaultTargetSites", "#defaultTarget, .lh-target-blank");
                             
-                            $("#removeDefault").on("click", o => {
+                            $("#removeDefault").on("click", async o => {
                                 let defaultSites = t.get("defaultTargetSites", []),
                                     select = $("#defaultTargetSites"),
                                     selected = select[0].selectedOptions[0],
                                     value = selected.value;
-                                if (confirm(`是否删除保持默认打开方法站点[${value}]`)) {
-                                    defaultSites = defaultSites.filter(s => s != value)
-                                    selected.remove();
+                                if (await confirmDelete(`是否删除保持默认打开方法站点[${value}]？`)) {
+                                    defaultSites = defaultSites.filter(s => s != value);
                                     if (defaultSites.length)
                                         t.set("defaultTargetSites", defaultSites);
-                                    else {
+                                    else
                                         t.delete("defaultTargetSites");
-                                        $("#defaultTarget").show();
-                                        select.hide();
-                                        $("#removeDefault").hide();
-                                    }
-                                    if (value === locHost) {
-                                        $("#addBlank").parents("li").fadeIn();
-                                        $("#relative").parents("li").fadeIn();
-                                        $("#defaultTarget").show();
-                                    }
                                 }
+                                showSettings();
                             });
                             
                             $("#defaultTarget").on("click", o => {
@@ -1031,11 +1075,16 @@ $(function () {
                             host = o.target.value.trim();
                         
                         if (data.includes(host))
-                            $(btnSlt).prop("title", `删除${title}域名`).text("删除").one("click", o => {
-                                if (confirm(`是否删除${title}域名<${host}>？`))
-                                    del(name, inputSlt);
-                                else
-                                    $(inputSlt).val("");
+                            $(btnSlt).prop("title", `删除${title}域名`).text("删除").one("click", async o => {
+                                if (await confirmDelete(`是否删除${title}域名<${host}>？`)) {
+                                    let data = t.get(name, []).filter(d => d != host);
+                                    if (data.length)
+                                        t.set(name, data);
+                                    else
+                                        t.delete(name);
+                                    t.showNotice(`删除${title}域名<${host}>成功！`);
+                                }
+                                showSettings();
                             });
                         else
                             $(btnSlt).prop("title", `添加${title}域名`).text("添加").one("click", o => add(name, inputSlt));
@@ -1053,20 +1102,6 @@ $(function () {
                         node.val("");
                         list.append(`<option value="${value}"></option>`);
                         t.showNotice(`添加域名<${value}>成功！`);
-                    } else t.showNotice("请输入有效域名！");
-                }
-                
-                function del(name, selector) {
-                    let node = $(selector),
-                        value = node.val();
-                    if (value && !value.includes("example.com") && value.match(/^[-\w]+(?:\.[-\w]+)+$/)) {
-                        let data = t.get(name, []),
-                            list = $("#" + name);
-                        data = data.filter(d => d != value);
-                        t.set(name, data);
-                        node.val("");
-                        $("#" + name + `>option[value="${value}"]`).remove();
-                        t.showNotice(`删除域名<${value}>成功！`);
                     } else t.showNotice("请输入有效域名！");
                 }
             }
