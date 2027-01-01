@@ -1072,6 +1072,7 @@ $(function () {
                     margin: 0 !important;
                     padding: 0 26px 24px !important;
                     max-height: calc(100vh - 128px) !important;
+                    max-height: calc(100dvh - 128px) !important;
                     overflow-y: auto !important;
                     overflow-x: hidden !important;
                     text-align: left !important;
@@ -1639,6 +1640,7 @@ $(function () {
                     .lh-popup .lh-content {
                         padding: 0 16px 18px !important;
                         max-height: calc(100vh - 110px) !important;
+                        max-height: calc(100dvh - 110px) !important;
                     }
 
                     .lh-popup .lh-grid {
@@ -1659,6 +1661,15 @@ $(function () {
 
                     .lh-popup .lh-section {
                         padding: 14px !important;
+                    }
+
+                    .lh-popup .lh-switch::before {
+                        content: "" !important;
+                        position: absolute !important;
+                        top: -8px !important;
+                        right: -8px !important;
+                        bottom: -8px !important;
+                        left: -8px !important;
                     }
 
                     .lh-popup .lh-close {
@@ -2101,7 +2112,7 @@ $(function () {
             return { open: showSettings };
             })();
 
-            t.registerMenu('🔗配置', () => SettingsPanel.open());
+            t.registerMenu('配置', () => SettingsPanel.open());
             
             function isConversionBlocked(node) {
                 let el = node && (node.nodeType === 1 ? node : node.parentElement);
