@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.1.6
+// @version         3.1.7
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -120,6 +120,36 @@ $(function () {
         },
     };
 
+    // ===== 配置项集中定义 =====
+    // 用户配置统一通过 cfg 读写，默认值只在这里维护；
+    // 网盘站点自身的提取码缓存（site.store）仍用 t.get/t.set 直接读写。
+    const CONFIG_DEFAULTS = {
+        excludeAll: false,
+        excludeHosts: [],
+        textLength: 500,
+        autoClickAll: false,
+        autoClickHosts: [],
+        autoClickSites: [],
+        isAddBlank: true,
+        relative: false,
+        defaultTargetSites: [],
+        ctpanHosts: [],
+        cloudreveHosts: [],
+    };
+    const cfg = {
+        get(name) {
+            let def = CONFIG_DEFAULTS[name];
+            return t.get(name, Array.isArray(def) ? def.slice() : def);
+        },
+        set(name, value) {
+            t.set(name, value);
+        },
+        delete(name) {
+            t.delete(name);
+        },
+    };
+
+    // ===== 站点匹配规则与提取码缓存 =====
     const exactCodeReCache = new Map(),
         scanCodeReCache = new Map(),
         hashCodeReCache = new Map(),
@@ -218,7 +248,8 @@ $(function () {
                             "|" + magnet_re_str + magnet_suffix
                             , "i");
     
-    let YunDisk = {
+    // ===== 站点与自动打开域名数据 =====
+    const SITE_DATA = {
         sites: {
             "pan.baidu.com": {
                 // 百度云（含企业版验证页）
@@ -456,15 +487,21 @@ $(function () {
             "terafileshare.com", // TeraBox
             "www.terafileshare.com", // TeraBox
         ],
+    };
+
+    // ===== 网盘自动填码逻辑 =====
+    let YunDisk = {
+        sites: SITE_DATA.sites,
+        pans: SITE_DATA.pans,
 
         mapHost(host) {
             for (let [re, target] of HOST_RULES)
                 if (re.test(host))
                     return target;
 
-            if (CTPAN_HOSTS.has(host) || t.get("ctpanHosts", []).includes(host))
+            if (CTPAN_HOSTS.has(host) || cfg.get("ctpanHosts").includes(host))
                 return "ctfile.com";
-            if (CLOUDREVE_HOSTS.has(host) || t.get("cloudreveHosts", []).includes(host))
+            if (CLOUDREVE_HOSTS.has(host) || cfg.get("cloudreveHosts").includes(host))
                 return "cloudreve";
 
             return HOST_ALIASES.get(host) || host;
@@ -719,7 +756,10 @@ $(function () {
                     color: #00699d !important;
                     text-decoration: underline !important;
                 }
+            `);
 
+            // 配置面板样式体积较大，只在第一次打开面板时注入
+            const PANEL_CSS = `
                 .lh-popup {
                     width: min(860px, calc(100vw - 32px)) !important;
                     max-width: none !important;
@@ -1387,7 +1427,13 @@ $(function () {
                         right: 10px !important;
                     }
                 }
-            `);
+            `;
+            let panelCssInjected = false;
+            function ensurePanelCss() {
+                if (panelCssInjected) return;
+                panelCssInjected = true;
+                GM_addStyle(PANEL_CSS);
+            }
             
             function confirmDelete(text) {
                 return Swal.fire({
@@ -1402,6 +1448,7 @@ $(function () {
             }
             
             function showSettings() {
+                ensurePanelCss();
                 const svgOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
                 const icons = {
                     redirect: svgOpen + '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
@@ -1572,12 +1619,12 @@ $(function () {
                         $popup.find(".lh-section-text").prependTo($cols.eq(1));
                         $popup.find(".lh-section-newtab").appendTo($cols.eq(0));
                         const getList = key => {
-                            let data = t.get(key, []);
+                            let data = cfg.get(key);
                             return Array.isArray(data) ? data.slice() : [];
                         };
                         const saveList = (key, data) => {
-                            if (data.length) t.set(key, data);
-                            else t.delete(key);
+                            if (data.length) cfg.set(key, data);
+                            else cfg.delete(key);
                         };
                         const setError = ($input, $error, msg) => {
                             $error.text(msg || "").toggleClass("is-visible", !!msg);
@@ -1628,7 +1675,7 @@ $(function () {
                                     return;
                                 }
                                 data.push(value);
-                                t.set(key, data);
+                                cfg.set(key, data);
                                 $input.val("");
                                 t.showNotice(`添加${label}「${value}」成功！`);
                                 renderHostList({ key, listId, countId, label });
@@ -1709,15 +1756,15 @@ $(function () {
                             countId: "lhExcludeCount",
                         });
 
-                        let redirectEnabled = !t.get("excludeAll", false);
+                        let redirectEnabled = !cfg.get("excludeAll");
                         $el("lhRedirectEnabled").prop("checked", redirectEnabled).on("change", function () {
-                            if (this.checked) t.delete("excludeAll");
-                            else t.set("excludeAll", true);
+                            if (this.checked) cfg.delete("excludeAll");
+                            else cfg.set("excludeAll", true);
                             applyRedirectState(this.checked);
                         });
                         applyRedirectState(redirectEnabled);
 
-                        let len = Number(t.get("textLength", 500));
+                        let len = Number(cfg.get("textLength"));
                         if (!Number.isFinite(len) || len < 200 || len > 800) len = 500;
                         let $range = $el("lhLimitText").val(len);
                         function syncLimitUI() {
@@ -1729,8 +1776,8 @@ $(function () {
                         $range.on("input change", syncLimitUI);
                         syncLimitUI();
 
-                        $el("lhAutoClickAll").prop("checked", !!t.get("autoClickAll", false)).on("change", function () {
-                            t.set("autoClickAll", this.checked);
+                        $el("lhAutoClickAll").prop("checked", !!cfg.get("autoClickAll")).on("change", function () {
+                            cfg.set("autoClickAll", this.checked);
                         });
 
                         bindHostAdder({
@@ -1755,7 +1802,7 @@ $(function () {
                             let data = getList("autoClickSites");
                             if (!locHost || data.includes(locHost)) return;
                             data.push(locHost);
-                            t.set("autoClickSites", data);
+                            cfg.set("autoClickSites", data);
                             t.showNotice(`已将当前站点加入自动打开站点列表！`);
                             renderSiteList({
                                 key: "autoClickSites",
@@ -1767,12 +1814,12 @@ $(function () {
                             });
                         });
 
-                        $el("lhAddBlank").prop("checked", t.get("isAddBlank", true)).on("change", function () {
-                            t.set("isAddBlank", this.checked);
+                        $el("lhAddBlank").prop("checked", cfg.get("isAddBlank")).on("change", function () {
+                            cfg.set("isAddBlank", this.checked);
                             applyNewTabState();
                         });
-                        $el("lhRelative").prop("checked", !!t.get("relative", false)).on("change", function () {
-                            t.set("relative", this.checked);
+                        $el("lhRelative").prop("checked", !!cfg.get("relative")).on("change", function () {
+                            cfg.set("relative", this.checked);
                         });
 
                         renderSiteList({
@@ -1787,7 +1834,7 @@ $(function () {
                             let data = getList("defaultTargetSites");
                             if (!locHost || data.includes(locHost)) return;
                             data.push(locHost);
-                            t.set("defaultTargetSites", data);
+                            cfg.set("defaultTargetSites", data);
                             t.showNotice(`已将当前站点设为保持默认打开方式！`);
                             renderSiteList({
                                 key: "defaultTargetSites",
@@ -1806,8 +1853,8 @@ $(function () {
                         let $range = $popup.find("#lhLimitText");
                         if (!$range.length) return;
                         let len = Number($range.val());
-                        if (len === 500) t.delete("textLength");
-                        else t.set("textLength", len);
+                        if (len === 500) cfg.delete("textLength");
+                        else cfg.set("textLength", len);
                     },
                 });
             }
@@ -1863,9 +1910,9 @@ $(function () {
                         return;
 
                     let pan = YunDisk.sites[YunDisk.mapHost(a.host)];
-                    if (!t.get("excludeAll", false)) {         
+                    if (!cfg.get("excludeAll")) {         
                         if (!(pan
-                              || t.get("excludeHosts", []).some(s => a.host.includes(s))
+                              || cfg.get("excludeHosts").some(s => a.host.includes(s))
                               || cleanRedirectLink(a))
                             ) {
                             let text = a.textContent.trim().replace(/…$/, "");
@@ -1883,9 +1930,9 @@ $(function () {
                     if (pan) YunDisk.addCode(a);
                     
                     if (isTextToLink) {
-                        if (t.get("autoClickAll", false) || pan
-                            || t.get("autoClickHosts", []).concat(YunDisk.pans).some(h => h === a.host)
-                            || t.get("autoClickSites", []).some(h => h === locHost)) {
+                        if (cfg.get("autoClickAll") || pan
+                            || cfg.get("autoClickHosts").concat(YunDisk.pans).some(h => h === a.host)
+                            || cfg.get("autoClickSites").some(h => h === locHost)) {
                             a.click();
                         }
                     }
@@ -1918,7 +1965,7 @@ $(function () {
                 let text = node.nodeValue,
                     ancestorText = node.parentElement && node.parentElement.parentElement
                         ? node.parentElement.parentElement.textContent : "";
-                if (!["flashget://", "qqdl://", "tg://", "ss://", "ssr://", "vmess://", "trojan://", "115://", "aliyunpan://", "bdpan://", "BDLINK"].some(p => text.includes(p)) && ![/SHA-?(1|256)/i, /MD-?5/i].some(e => e.test(ancestorText)) && text.length < t.get("textLength", 500)) {
+                if (!["flashget://", "qqdl://", "tg://", "ss://", "ssr://", "vmess://", "trojan://", "115://", "aliyunpan://", "bdpan://", "BDLINK"].some(p => text.includes(p)) && ![/SHA-?(1|256)/i, /MD-?5/i].some(e => e.test(ancestorText)) && text.length < cfg.get("textLength")) {
                     let parent = null;
                     if (locHost === "tieba.baidu.com") {
                         if (node.parentElement && ((node.parentElement.localName === "div" && node.parentElement.id.match(/^post_content_\d+$/)) ||
@@ -2095,8 +2142,8 @@ $(function () {
 
             // 给链接添加[target="_blank"]属性
             function add_blank(a) {
-                let defaultTargetSites = t.get("defaultTargetSites", []),
-                    isAddBlank = t.get("isAddBlank", true),
+                let defaultTargetSites = cfg.get("defaultTargetSites"),
+                    isAddBlank = cfg.get("isAddBlank"),
                     isDefault = defaultTargetSites.some((s) => s == location.host);
                 if (isAddBlank && !isDefault) {
                     let result =
@@ -2119,7 +2166,7 @@ $(function () {
                             a.href == location.origin + "/" ||
                             /^#/.test(a.attributes.href && a.attributes.href.nodeValue) ||
                             a.href.endsWith(".user.js"),
-                        relative = t.get("relative", false);
+                        relative = cfg.get("relative");
                     if (!relative && locHost !== "www.amazon.com")
                         result =
                             result ||
