@@ -24,6 +24,10 @@ userscripts/
       ├─ test-core.js
       ├─ test-pure.js
       ├─ test-panel.js
+      ├─ manual-mobile/                # 手机真机手动验收页（不自动断言，Via 不纳入）
+      │  ├─ index.html                 # 文本转链接 / 已有链接新标签 / 面板读数测试页
+      │  ├─ serve.mjs                  # 本地静态服务（127.0.0.1:8790）
+      │  └─ README.md                  # 启动、手动清单、记录模板
       └─ vendor/                      # 测试页面离线使用的 jQuery / SweetAlert2
 ```
 
@@ -54,6 +58,8 @@ npm test
 - **配置面板**：面板打开、布局、保存、列表增删、重置与提示
 
 测试页会启动 `127.0.0.1:8777` 和 `127.0.0.1:8778` 两个临时本地服务，脚本退出时自动关闭。
+
+手机真机触屏/窄屏改动可另外按 `tests/manual-mobile/README.md` 手动走一遍：启动其中的 `serve.mjs`、`adb reverse tcp:8790 tcp:8790`，用手机 Edge/Firefox 的篡改猴打开测试页；Via 不纳入测试。
 
 ## 版本号与文档
 

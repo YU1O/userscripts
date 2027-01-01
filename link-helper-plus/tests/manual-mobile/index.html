@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>链接助手 移动端手动测试页</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    padding: 54px 16px 32px;
+    background: #f1f5f9;
+    color: #1e293b;
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    line-height: 1.7;
+  }
+  h1 { font-size: 19px; margin: 0 0 12px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  .card { background: #fff; border: 1px solid #dfe7f1; border-radius: 12px; padding: 14px; margin: 0 0 12px; }
+  .tip { font-size: 13px; color: #64748b; margin: 8px 0 0; }
+  .sample { font-size: 18px; line-height: 1.9; margin: 0; word-break: break-word; }
+  a { color: #2563eb; }
+  code { background: #e2e8f0; border-radius: 4px; padding: 1px 4px; font-size: 12px; }
+  #hud {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 2147483647;
+    pointer-events: none; background: rgba(15, 23, 42, .92); color: #e2e8f0;
+    font: 10px/1.35 Consolas, "Courier New", monospace;
+    padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #readout {
+    margin: 0; padding: 10px; border-radius: 10px; background: #0f172a; color: #e2e8f0;
+    font: 11px/1.55 Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-all;
+  }
+</style>
+</head>
+<body>
+<div id="hud">等待读数…</div>
+<main>
+  <h1>链接助手 · 移动端手动测试页</h1>
+  <p class="tip">本页不模拟 GM API，请用手机 Edge / Firefox 的真实篡改猴环境打开（Via 不纳入测试）。</p>
+
+  <section class="card">
+    <h2>1. 文本转链接</h2>
+    <p class="sample" id="p1">https://example.com/touch-a https://example.org/touch-b test@example.com</p>
+    <p class="tip">首击这段纯文本：应生成 3 个链接（两个网址 + 一个 mailto）且首击不跳转；同一位置第二次点击第一个网址：应在新标签打开。</p>
+  </section>
+
+  <section class="card">
+    <h2>2. 新标签打开（已有链接）</h2>
+    <p class="sample"><a id="existing-link" href="https://example.org/existing">已有链接</a> · <a id="relative-link" href="/relative-demo">相对链接</a></p>
+    <p class="tip">刷新后已有链接和相对链接初始读数显示「未设置」，这是正常的：脚本在触屏点按时才写入 target。「新标签打开」开启时，真实触屏点按已有链接应在新标签打开（原页读数变为「已有链接:_blank」）；打开「相对链接也新标签打开」后刷新，再点按相对链接应在新标签打开 /relative-demo，关闭该开关时则在原标签跳转。</p>
+  </section>
+
+  <section class="card">
+    <h2>3. 配置面板</h2>
+    <p class="tip">从篡改猴菜单点「配置」：检查面板底部不超出屏幕、内容可上下滚动、单列顺序为「移除链接重定向 → 文本转链接 → 自动打开 → 新标签打开」；开关上下 4px 可点；例外域名添加、非法输入校验、刷新后保留、删除确认都要走一遍。</p>
+  </section>
+
+  <section class="card">
+    <h2>4. 网盘提取码（真实分享页）</h2>
+    <p class="tip">本地页无法模拟网盘域名。请另开一个真实网盘分享页（带提取码），确认脚本能定位输入框、自动填入提取码并触发提交。纯逻辑回归可先用 <code>npm test</code> 的桌面核心测试兜底。</p>
+  </section>
+
+  <section class="card">
+    <h2>页面读数</h2>
+    <pre id="readout">等待脚本读数…</pre>
+  </section>
+</main>
+<script>
+(function () {
+  const qs = (s) => document.querySelector(s);
+  const targetText = (el) => el ? (el.getAttribute('target') || '未设置') : '缺失';
+
+  function update() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const dpr = window.devicePixelRatio || 1;
+    const narrow = window.matchMedia('(max-width: 720px)').matches;
+    const p1Links = Array.from(document.querySelectorAll('#p1 a'));
+
+    let popupText = '面板未打开';
+    const popup = qs('.lh-popup');
+    const content = qs('.lh-content');
+    if (popup && popup.getBoundingClientRect().width > 0) {
+      const r = popup.getBoundingClientRect();
+      const fitsX = r.left >= 0 && r.right <= w;
+      const fitsY = r.top >= 0 && r.bottom <= h;
+      popupText = '面板 ' + r.width.toFixed(1) + '×' + r.height.toFixed(1) +
+        ' 顶' + r.top.toFixed(1) + ' 底' + r.bottom.toFixed(1) +
+        ' ' + (fitsX && fitsY ? '不溢出' : '溢出') +
+        ' · 内容 ' + (content ? content.clientHeight : 0) + '/' + (content ? content.scrollHeight : 0) +
+        ' 滚' + (content ? Math.round(content.scrollTop) : 0);
+    }
+
+    let swText = '开关未找到';
+    const sw = qs('.lh-switch');
+    if (sw) {
+      const before = getComputedStyle(sw, '::before');
+      swText = '开关高' + Math.round(sw.getBoundingClientRect().height) +
+        ' 触摸扩展' + before.top + '/' + before.bottom + '/' + before.left + '/' + before.right;
+    }
+
+    const line1 = '视口 ' + w + '×' + h + ' DPR' + dpr.toFixed(2) +
+      ' 窄屏:' + (narrow ? '是' : '否') + ' · 文本链接 ' + p1Links.length + '个';
+    const line2 = popupText + ' · 已有链接:' + targetText(document.getElementById('existing-link')) +
+      ' · 相对:' + targetText(document.getElementById('relative-link')) + ' · ' + swText;
+
+    qs('#hud').textContent = line1 + ' | ' + line2;
+    qs('#readout').textContent = [
+      line1,
+      line2,
+      'p1 链接: ' + (p1Links.length
+        ? p1Links.map((a) => (a.getAttribute('href') || '') + ' [' + targetText(a) + ']').join('\n          ')
+        : '无')
+    ].join('\n');
+  }
+
+  update();
+  setInterval(update, 400);
+})();
+</script>
+</body>
+</html>
