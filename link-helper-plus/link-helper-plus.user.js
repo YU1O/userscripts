@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.0.6
+// @version         3.0.7
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -447,72 +447,101 @@ $(function () {
                 };
             
             // 自动填写密码
-            if (site.timeout) setTimeout(fillOnce, site.timeout);
-            else fillOnce();
+            if (!site.inputSelector) {
+                t.clog("无需填写密码!");
+                return;
+            }
+
+            const retryInterval = 300,
+                maxWait = 10000;
+            let startedAt = 0,
+                stopped = false;
+
+            function start() {
+                if (stopped) return;
+                if (!startedAt) startedAt = Date.now();
+                let state = fillOnce();
+                if (state === "retry") {
+                    if (Date.now() - startedAt >= maxWait) {
+                        stopped = true;
+                        t.clog("未找到密码输入框!");
+                    } else {
+                        setTimeout(start, retryInterval);
+                    }
+                } else if (state === "done" || state === "stop") {
+                    stopped = true;
+                }
+            }
+
+            if (site.timeout) setTimeout(start, site.timeout);
+            else start();
+
             function fillOnce() {
                 if (site.checkError && $("div.error-content:visible").length)
-                    return;
-                if (site.inputSelector) {
-                    let input = $(site.inputSelector + (site.hidden ? "" : ":visible")),
-                        button = $(site.buttonSelector);
-                    function click() {
-                        if (site.clickTimeout)
-                            setTimeout(() => {
-                                button = $(site.buttonSelector);
-                                if (button[0]) button[0].click();
-                            }, site.clickTimeout);
-                        else if (button[0]) button[0].click();
-                    }
-                    
-                    if (input.length) {
-                        let codeRe = RegExp("^(?:" + site.regStr + ")$", "i"),
-                            candidates = [t.search(), t.safeDecode(t.hashcode())];
-                        if (site.store) candidates.unshift(t.get(host, false));
-                        let code = candidates.find(c => c && codeRe.test(c));
-                        if (code) {
-                            if (site.reverse) {
-                                click();
-                                input.val(code);
-                                if (site.inputEvent)
-                                    input[0].dispatchEvent(new InputEvent("input"));
-                            } else if (site.inputEvent) {
-                                let tid = setInterval(() => {
-                                    input.val(code);
-                                    if (input.val() !== "") {
-                                        if (InputEvent) {
-                                            input[0].dispatchEvent(
-                                                new InputEvent("input")
-                                            );
-                                        } else if (KeyboardEvent) {
-                                            input[0].dispatchEvent(
-                                                new KeyboardEvent("input")
-                                            );
-                                        }
-
-                                        clearInterval(tid);
-                                        click();
-                                    }
-                                }, 1000);
-                            } else if (site.react) {
-                                let lastValue = input.val();
-                                input.val(code);
-                                let tracker = input[0]._valueTracker;
-                                if (tracker) tracker.setValue(lastValue);
-                                input[0].dispatchEvent(new Event("input", {bubbles: true}));
-                                click();
-                            } else {
-                                input.val(code);
-                                click();
-                            }
-                        } else if (candidates.some(c => c)) {
-                            t.clog("未找到合适的提取码!");
-                        } else {
-                            t.clog("未找到提取码!");
-                        }
-                    } else {
-                        t.clog("无需填写密码!");
-                    }
+                    return "stop";
+                let input = $(site.inputSelector + (site.hidden ? "" : ":visible")),
+                    button = $(site.buttonSelector);
+                function click() {
+                    if (site.clickTimeout)
+                        setTimeout(() => {
+                            button = $(site.buttonSelector);
+                            if (button[0]) button[0].click();
+                        }, site.clickTimeout);
+                    else if (button[0]) button[0].click();
                 }
+
+                let codeRe = RegExp("^(?:" + site.regStr + ")$", "i"),
+                    candidates = [t.search(), t.safeDecode(t.hashcode())];
+                if (site.store) candidates.unshift(t.get(host, false));
+                let code = candidates.find(c => c && codeRe.test(c));
+                if (!code) {
+                    if (!input.length)
+                        t.clog("无需填写密码!");
+                    else if (candidates.some(c => c))
+                        t.clog("未找到合适的提取码!");
+                    else
+                        t.clog("未找到提取码!");
+                    return "stop";
+                }
+
+                if (!input.length)
+                    return "retry";
+
+                if (site.reverse) {
+                    click();
+                    input.val(code);
+                    if (site.inputEvent)
+                        input[0].dispatchEvent(new InputEvent("input"));
+                } else if (site.inputEvent) {
+                    let tid = setInterval(() => {
+                        input.val(code);
+                        if (input.val() !== "") {
+                            if (InputEvent) {
+                                input[0].dispatchEvent(
+                                    new InputEvent("input")
+                                );
+                            } else if (KeyboardEvent) {
+                                input[0].dispatchEvent(
+                                    new KeyboardEvent("input")
+                                );
+                            }
+
+                            clearInterval(tid);
+                            click();
+                        }
+                    }, 1000);
+                } else if (site.react) {
+                    let lastValue = input.val();
+                    input.val(code);
+                    let tracker = input[0]._valueTracker;
+                    if (tracker) tracker.setValue(lastValue);
+                    input[0].dispatchEvent(new Event("input", {bubbles: true}));
+                    click();
+                } else {
+                    input.val(code);
+                    click();
+                }
+                return "done";
             }
          
         },
