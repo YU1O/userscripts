@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.2.4
+// @version         3.2.5
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -180,7 +180,7 @@ $(function () {
             ["guangyapan.com", "www.guangyapan.com"],
         ]);
 
-    let host_suffix = "(?:com|cn|org|net|info|tv|cc|gov|edu|nz|me|io|ke|im|top|xyz|app|moe|in|pw|one|co|ml|art|vip|cam|fun)\\b",
+    let host_suffix = "(?:com|cn|org|net|info|tv|cc|gov|edu|nz|me|io|ke|im|top|xyz|app|moe|in|pw|one|co|ml|art|vip|cam|fun|biz|name|pro|mobi|asia|site|tech|online|club|shop|store|blog|cloud|host|space|press|live|news|media|work|life|world|dev|design|video|music|games)\\b",
         http_re_str = "(?:https?:\\/\\/|www\\.)[-\\w_.~/=?&#%+:!*@]+|(?<!@)(?:\\w[-\\w._]*\\." + host_suffix + ")(?:\\/[-\\w_.~/=?&#%+:!*@\\u4e00-\\u9fa5]*)?",
         bdpan_re_str = "(?:\\/?s)?\\/[-\\w_]{23}|(?:\\/?s)?\\/\\w{6,8}",
         email_re_str = "(?<![.@])\\w(?:[-\\w._])+@\\w[-\\w._]+\\." + host_suffix,
@@ -257,7 +257,7 @@ $(function () {
             let re = scanCodeReCache.get(regStr);
             if (!re) {
                 re = new RegExp(
-                    "\\s*(?:提[取示]|访问|查阅|取件|密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
+                    "\\s*(?:提[取示]|访问|查阅|取件|(?<!解压)(?<!解壓)(?<!压缩)(?<!壓縮)密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
                         regStr +
                         ")|^[码碼]?[】\\])）]?\\s*[:：【\\[ （(]*\\s*(" +
                         regStr +
@@ -305,6 +305,15 @@ $(function () {
 
         function matchHashCode(hash, regStr) {
             return t.safeDecode(hash).match(getHashCodeRe(regStr));
+        }
+
+        function parseSelectedTextCode(text, regStr) {
+            if (typeof text !== "string") return null;
+            let selected = text.trim();
+            if (!selected) return null;
+            if (getExactCodeRe(regStr).test(selected)) return selected;
+            let matched = matchScanCode(selected, regStr);
+            return matched ? matched[1] || matched[2] : null;
         }
 
         function trimTrailingPunct(str) {
@@ -482,6 +491,7 @@ $(function () {
             findExactCode,
             matchScanCode,
             matchHashCode,
+            parseSelectedTextCode,
         };
     })();
     
@@ -689,6 +699,13 @@ $(function () {
                 react: true,
                 password: "pwd",
             },
+
+            "bhpan.buaa.edu.cn": {
+                // 北航云盘
+                inputSelector: ".password-input",
+                buttonSelector: ".button",
+                regStr: "\\w{4,8}",
+            },
         },
         
         pans: [
@@ -822,13 +839,13 @@ $(function () {
                     let tid = setInterval(() => {
                         input.val(code);
                         if (input.val() !== "") {
-                            if (InputEvent) {
+                            if (typeof InputEvent !== "undefined") {
                                 input[0].dispatchEvent(
-                                    new InputEvent("input")
+                                    new InputEvent("input", {bubbles: true})
                                 );
-                            } else if (KeyboardEvent) {
+                            } else if (typeof KeyboardEvent !== "undefined") {
                                 input[0].dispatchEvent(
-                                    new KeyboardEvent("input")
+                                    new KeyboardEvent("input", {bubbles: true})
                                 );
                             }
 
@@ -885,7 +902,13 @@ $(function () {
                 }
                 
                 if (!codeRe.test(t.safeDecode(t.hashcode(a))) && !codeRe.test(t.search(a, ["password", "pwd", pwdParam]))) {
-                    let code = LinkCore.matchScanCode($(a).text().trim(), site.regStr);
+                    let selectedCode = LinkCore.parseSelectedTextCode(
+                            window.getSelection ? window.getSelection().toString() : "",
+                            site.regStr
+                        ),
+                        code = selectedCode && codeRe.test(selectedCode) ? [null, selectedCode] : null;
+                    if (!code)
+                        code = LinkCore.matchScanCode($(a).text().trim(), site.regStr);
                     let scannedNodes = 0,
                         scannedChars = 0,
                         budgetHit = false;
@@ -2081,11 +2104,17 @@ $(function () {
 
             t.registerMenu('🔗配置', () => SettingsPanel.open());
             
+            function isConversionBlocked(node) {
+                let el = node && (node.nodeType === 1 ? node : node.parentElement);
+                if (!el || !el.closest) return false;
+                return el.isContentEditable || !!el.closest(".no-linkify");
+            }
+
             function listener(obj) {
                 let e = obj.originalEvent.explicitOriginalTarget || obj.originalEvent.target,
                     isTextToLink = false;
                 if (e && !e.href) {
-                    let flag = true,
+                    let flag = !isConversionBlocked(e),
                         selectNode = null;
                     for (
                         let current = e, limit = 5;

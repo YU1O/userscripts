@@ -2,6 +2,18 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.2.5 (2027-01-01) — 文本转链接、提取码规则与站点补充
+
+- 文本转链接跳过 `contentEditable` 编辑区，避免在在线编辑器、富文本框内把文本替换成链接影响光标和编辑。
+- 支持用 `.no-linkify` 标记跳过文本转链接。
+- 文本链接识别补充 `site`、`online`、`club`、`shop`、`store`、`cloud`、`live`、`dev`、`design` 等常见新通用顶级后缀。
+- 核心测试补充编辑区、`.no-linkify` 和新后缀的回归用例。
+- `getScanCodeRe` 排除“解压密码/压缩密码”（含繁体），避免把解压密码误识别为网盘提取码。
+- 新增选中文本提取码解析：点击网盘链接时优先使用选中文本中符合当前站点规则的提取码，支持坚果云等 4–16 位站点码；选中内容无效时回退到页面扫描。
+- 自动填码派发的 `input` 事件统一使用 `{bubbles: true}`，兼容依赖事件委托的站点；构造器判断改为 `typeof InputEvent !== "undefined"` / `typeof KeyboardEvent !== "undefined"`，避免运行环境缺少构造器时报错。
+- 新增北航云盘（`bhpan.buaa.edu.cn`）自动填码站点规则，真实分享页选择器验证通过。经核对，Dubox 已不可用、`own-cloud.cn` 已停运、`eyun.baidu.com` 旧域名只跳转企业版宣传页（新版企业分享页 `pan.baidu.com/e/verify` 由现有百度规则覆盖），三者不加入站点表。
+- 核心与纯函数测试补充全部新增后缀、选中文本长码与不匹配校验、选中文本无效回退、输入事件冒泡、新站点自动填码与站点清单回归用例。
+
 ## 3.2.4 (2027-01-01) — 跳转目标地址白名单校验
 
 - `LinkCore` 新增 `sanitizeRedirectUrl`，重定向还原结果统一通过 `new URL()` 校验，只允许 `http:` 与 `https:`，拒绝 `javascript:`、`data:`、`file:`、`mailto:`、`ftp:` 及畸形地址。
