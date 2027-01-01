@@ -3,11 +3,11 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.2.2
+// @version         3.2.3
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
-// @icon            https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/icon.png?v=3.2.2
+// @icon            https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/icon.png?v=3.2.3
 // @compatible      chrome 90+
 // @compatible      firefox 90+
 // @compatible      edge Latest
@@ -1026,7 +1026,7 @@ $(function () {
 
                 .lh-popup .lh-close:focus-visible {
                     outline: none !important;
-                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.16) !important;
+                    box-shadow: 0 0 0 3px rgba(0, 174, 236, 0.16) !important;
                 }
 
                 .lh-popup .lh-content {
@@ -1059,7 +1059,7 @@ $(function () {
                 .lh-popup .lh-intro {
                     margin: 0 0 14px !important;
                     padding: 0 0 12px !important;
-                    border-bottom: 1px solid #eef4fa !important;
+                    border-bottom: 1px solid #e8f7fd !important;
                     color: #64748b !important;
                     font-size: 12.5px !important;
                     line-height: 1.5 !important;
@@ -1083,8 +1083,8 @@ $(function () {
                     margin: 0 !important;
                     padding: 16px !important;
                     min-width: 0 !important;
-                    background: #fbfdff !important;
-                    border: 1px solid #e2edf7 !important;
+                    background: #fafeff !important;
+                    border: 1px solid #d5f1fc !important;
                     border-radius: 12px !important;
                     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
                 }
@@ -1104,8 +1104,8 @@ $(function () {
                     align-items: center !important;
                     justify-content: center !important;
                     border-radius: 8px !important;
-                    background: #eaf4fd !important;
-                    color: #3e97eb !important;
+                    background: #e4f8fd !important;
+                    color: #00aeec !important;
                 }
 
                 .lh-popup .lh-section-icon svg {
@@ -1182,7 +1182,7 @@ $(function () {
                 }
 
                 .lh-popup .lh-switch input:checked + .lh-switch-track {
-                    background: #3e97eb !important;
+                    background: #00aeec !important;
                 }
 
                 .lh-popup .lh-switch input:checked + .lh-switch-track .lh-switch-thumb {
@@ -1190,7 +1190,7 @@ $(function () {
                 }
 
                 .lh-popup .lh-switch input:focus-visible + .lh-switch-track {
-                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.22) !important;
+                    box-shadow: 0 0 0 3px rgba(0, 174, 236, 0.22) !important;
                 }
 
                 .lh-popup .lh-switch.is-disabled {
@@ -1218,7 +1218,7 @@ $(function () {
                     margin: 14px 0 !important;
                     padding: 0 !important;
                     border: 0 !important;
-                    background: #eaf1f8 !important;
+                    background: #e4f5fc !important;
                 }
 
                 .lh-popup .lh-field-label-row {
@@ -1243,7 +1243,7 @@ $(function () {
                     flex: 0 0 auto !important;
                     padding: 1px 7px !important;
                     border-radius: 999px !important;
-                    background: #eef4fa !important;
+                    background: #e8f7fd !important;
                     color: #94a3b8 !important;
                     font-size: 11.5px !important;
                     line-height: 1.6 !important;
@@ -1301,8 +1301,8 @@ $(function () {
                 }
 
                 .lh-popup .lh-input:focus {
-                    border-color: #3e97eb !important;
-                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.12) !important;
+                    border-color: #00aeec !important;
+                    box-shadow: 0 0 0 3px rgba(0, 174, 236, 0.12) !important;
                 }
 
                 .lh-popup .lh-input.is-invalid {
@@ -1348,14 +1348,14 @@ $(function () {
                 }
 
                 .lh-popup .lh-btn-primary {
-                    background: #3e97eb !important;
-                    border-color: #3e97eb !important;
+                    background: #00aeec !important;
+                    border-color: #00aeec !important;
                     color: #ffffff !important;
                 }
 
                 .lh-popup .lh-btn-primary:hover:not(:disabled) {
-                    background: #2f86db !important;
-                    border-color: #2f86db !important;
+                    background: #008ac5 !important;
+                    border-color: #008ac5 !important;
                     color: #ffffff !important;
                 }
 
@@ -1366,7 +1366,7 @@ $(function () {
 
                 .lh-popup .lh-btn:focus-visible {
                     outline: none !important;
-                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.2) !important;
+                    box-shadow: 0 0 0 3px rgba(0, 174, 236, 0.2) !important;
                 }
 
                 .lh-popup .lh-inline-action {
@@ -1409,7 +1409,7 @@ $(function () {
                     max-width: 100% !important;
                     margin: 0 !important;
                     padding: 3px 4px 3px 9px !important;
-                    border: 1px solid #dbe9f6 !important;
+                    border: 1px solid #c7effb !important;
                     border-radius: 999px !important;
                     background: #ffffff !important;
                     color: #334155 !important;
@@ -1418,16 +1418,16 @@ $(function () {
                 }
 
                 .lh-popup .lh-tag-current {
-                    border-color: #b9daf5 !important;
-                    background: #f0f8fe !important;
+                    border-color: #8fdff7 !important;
+                    background: #ecfafe !important;
                 }
 
                 .lh-popup .lh-tag-badge {
                     flex: 0 0 auto !important;
                     padding: 0 5px !important;
                     border-radius: 999px !important;
-                    background: #e1f0fc !important;
-                    color: #3e97eb !important;
+                    background: #d9f4fd !important;
+                    color: #00aeec !important;
                     font-size: 10.5px !important;
                     line-height: 1.6 !important;
                     white-space: nowrap !important;
@@ -1478,10 +1478,10 @@ $(function () {
                 .lh-popup .lh-note {
                     margin: 12px 0 0 !important;
                     padding: 8px 10px !important;
-                    border: 1px solid #d3e7f8 !important;
+                    border: 1px solid #b8e9fa !important;
                     border-radius: 8px !important;
-                    background: #f1f8fe !important;
-                    color: #3f6a8a !important;
+                    background: #edfafe !important;
+                    color: #1b6580 !important;
                     font-size: 11.5px !important;
                     line-height: 1.55 !important;
                 }
@@ -1510,8 +1510,8 @@ $(function () {
                     flex: 0 0 auto !important;
                     padding: 1px 8px !important;
                     border-radius: 999px !important;
-                    background: #eaf4fd !important;
-                    color: #3e97eb !important;
+                    background: #e4f8fd !important;
+                    color: #00aeec !important;
                     font-size: 12px !important;
                     font-weight: 600 !important;
                     line-height: 1.6 !important;
@@ -1526,7 +1526,7 @@ $(function () {
                     padding: 0 !important;
                     border: 0 !important;
                     border-radius: 999px !important;
-                    background: linear-gradient(to right, #3e97eb 0%, #3e97eb var(--lh-range, 50%), #dbe9f6 var(--lh-range, 50%), #dbe9f6 100%) !important;
+                    background: linear-gradient(to right, #00aeec 0%, #00aeec var(--lh-range, 50%), #c7effb var(--lh-range, 50%), #c7effb 100%) !important;
                     outline: none !important;
                     cursor: pointer !important;
                     -webkit-appearance: none !important;
@@ -1538,7 +1538,7 @@ $(function () {
                     height: 16px !important;
                     border: 2px solid #ffffff !important;
                     border-radius: 50% !important;
-                    background: #3e97eb !important;
+                    background: #00aeec !important;
                     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25) !important;
                     cursor: pointer !important;
                     -webkit-appearance: none !important;
@@ -1548,13 +1548,13 @@ $(function () {
                 .lh-popup .lh-range::-moz-range-track {
                     height: 4px !important;
                     border-radius: 999px !important;
-                    background: #dbe9f6 !important;
+                    background: #c7effb !important;
                 }
 
                 .lh-popup .lh-range::-moz-range-progress {
                     height: 4px !important;
                     border-radius: 999px !important;
-                    background: #3e97eb !important;
+                    background: #00aeec !important;
                 }
 
                 .lh-popup .lh-range::-moz-range-thumb {
@@ -1562,17 +1562,17 @@ $(function () {
                     height: 14px !important;
                     border: 2px solid #ffffff !important;
                     border-radius: 50% !important;
-                    background: #3e97eb !important;
+                    background: #00aeec !important;
                     box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25) !important;
                     cursor: pointer !important;
                 }
 
                 .lh-popup .lh-range:focus-visible::-webkit-slider-thumb {
-                    box-shadow: 0 0 0 4px rgba(62, 151, 235, 0.18), 0 1px 4px rgba(15, 23, 42, 0.25) !important;
+                    box-shadow: 0 0 0 4px rgba(0, 174, 236, 0.18), 0 1px 4px rgba(15, 23, 42, 0.25) !important;
                 }
 
                 .lh-popup .lh-range:focus-visible::-moz-range-thumb {
-                    box-shadow: 0 0 0 4px rgba(62, 151, 235, 0.18), 0 1px 4px rgba(15, 23, 42, 0.25) !important;
+                    box-shadow: 0 0 0 4px rgba(0, 174, 236, 0.18), 0 1px 4px rgba(15, 23, 42, 0.25) !important;
                 }
 
                 .lh-popup .lh-range-scale {
