@@ -4,7 +4,7 @@
 
 基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简，遵循 GPL-3.0。保留四项功能：网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
 
-当前版本 **3.1.0**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **3.1.1**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 安装
 
@@ -20,7 +20,7 @@
 脚本头部同时声明了 `@updateURL` 与 `@downloadURL`，均指向上述 jsDelivr 地址。
 
 - 每次发版**必须递增 `@version`**，管理器靠版本号判断是否有更新，只改内容不改号不会拉取；
-- 每次发版另外打一个 `link-helper-plus-v<版本号>` 的 tag 用来回溯任意一版。tag 不参与更新地址；
+- 平时只更新 `main`，不自动打 tag；需要固定某一版或回溯历史时，再按需打 `link-helper-plus-v<版本号>` 的 tag（tag 不参与更新地址）；
 - jsDelivr 的 `@main` 约有 12 小时缓存，连「分支 → 提交」的解析结果也一起缓存。推送后可打开 <https://purge.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js> 刷新，但实测不保证立刻生效；想马上用上新内容，最可靠的是在管理器编辑器里粘贴一次，等缓存自然过期后自动更新会恢复。
 
 ## 功能
@@ -81,7 +81,7 @@
 
 - `@namespace` 与上游原版不同，管理器视其为独立脚本，`GM_setValue` 按脚本隔离，配置从默认开始
 - 8 条 `@exclude` 在页面加载时排除协作文档 / 编辑器站点（kdocs、Google Docs、Notion、wolai、语雀 `/edit`、写作猫、mail 等），`@noframes` 不在 iframe 中运行
-- 依赖 jQuery 3.5.1 与 SweetAlert2 10.15.5，均通过 jsDelivr 的 `@require` 引入
+- 依赖 jQuery 4.1.0 与 SweetAlert2 11.27.2，均通过 jsDelivr 的 `@require` 引入
 
 ## 许可
 

@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.1.0
+// @version         3.1.1
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -28,8 +28,8 @@
 // @grant           GM_getValue
 // @grant           GM_deleteValue
 // @grant           GM_addStyle
-// @require         https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js
-// @require         https://cdn.jsdelivr.net/npm/sweetalert2@10.15.5/dist/sweetalert2.all.min.js
+// @require         https://cdn.jsdelivr.net/npm/jquery@4.1.0/dist/jquery.min.js
+// @require         https://cdn.jsdelivr.net/npm/sweetalert2@11.27.2/dist/sweetalert2.all.min.js
 // @updateURL       https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js
 // @downloadURL     https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js
 // ==/UserScript==
@@ -644,7 +644,7 @@ $(function () {
 
 
             if (locHost === "bbs.pcbeta.com")
-                $(document.head).append(`<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/sweetalert2@10.15.5/dist/sweetalert2.min.css">`);
+                $(document.head).append(`<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.27.2/dist/sweetalert2.min.css">`);
 
             GM_addStyle(`
                 .text2Link a,
@@ -880,7 +880,7 @@ $(function () {
                             datainput("excludeHost", "#addExcludeHost", "例外");
                             
                             $("#addExcludeHost")
-                            .on("mouseenter", o => $("#excludeHost").blur());
+                            .on("mouseenter", o => $("#excludeHost").trigger("blur"));
                             
                             let len = t.get("textLength", 500);
                             if(len != 500) $("#limitText").val(len).nextAll("span").text(len);
@@ -891,7 +891,7 @@ $(function () {
                             datainput("autoClickHost", "#addAutoClickHost", "自动打开");
                             
                             $("#addAutoClickHost")
-                            .on("mouseenter", o => $("#autoClickHost").blur());
+                            .on("mouseenter", o => $("#autoClickHost").trigger("blur"));
                             
                             select("autoClickSites", "#autoClick");
                             
