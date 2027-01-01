@@ -2,6 +2,18 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.2.0 (2027-01-01) — 全量检查与收尾
+
+- 全量复核重构后的配置层、`SiteData`、`LinkCore`、`YunDisk`、`SettingsPanel` 与启动监听流程，清理已删除站点遗留的无引用分支：`autoFill` 的 `reverse` / `hidden` 和 `addCode` 的 `pathHash`（原闪电盘、奶牛快传专用）。
+- 回归测试补充：站点数据完整性与数量校验、文本转链接「邮箱后紧跟链接」顺序用例。
+- 全量验证通过：核心回归 39/39、纯函数单测 87/87、配置面板交互回归 29/29，`node --check` 通过。
+
+## 3.1.10 (2027-01-01) — 提取码匹配规则纯函数化（行为不变）
+
+- 将提取码正则缓存与匹配逻辑收进 `LinkCore`：精确码、扫描码、hash 提取码、其他站点匹配器，以及 `findExactCode` / `matchScanCode` / `matchHashCode` 匹配入口。
+- `YunDisk.autoFill` / `addCode` 改为调用 `LinkCore`，原有正则、缓存和提取码判断行为保持不变。
+- 新增提取码匹配纯函数单测 23 项，纯函数单测共 81 项；核心回归 36/36、配置面板交互回归 29/29 通过。
+
 ## 3.1.9 (2027-01-01) — 内部重构：链接核心逻辑模块化（行为不变）
 
 - 新增 `LinkCore` 纯逻辑模块，抽离 `trimTrailingPunct`、`canConvertText`、`parseTextLink`、`mapHost`、`isLinkTextHref`、`cleanRedirect`、`shouldAddBlankTarget`。

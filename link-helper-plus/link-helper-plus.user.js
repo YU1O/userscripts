@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.1.9
+// @version         3.2.0
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -149,12 +149,8 @@ $(function () {
         },
     };
 
-    // ===== 站点匹配规则与提取码缓存 =====
-    const exactCodeReCache = new Map(),
-        scanCodeReCache = new Map(),
-        hashCodeReCache = new Map(),
-        otherMatcherCache = new Map(),
-        MAX_SCAN_NODES = 500,
+    // ===== 站点匹配规则 =====
+    const MAX_SCAN_NODES = 500,
         MAX_SCAN_CHARS = 200000,
         SKIP_SCAN_TAGS = new Set(["script", "style", "noscript", "template"]),
         SKIP_SCAN_SELECTOR = "script, style, noscript, template",
@@ -183,53 +179,6 @@ $(function () {
             ["yun.cn", "drive.uc.cn"],
             ["guangyapan.com", "www.guangyapan.com"],
         ]);
-
-    function getExactCodeRe(regStr) {
-        let re = exactCodeReCache.get(regStr);
-        if (!re) {
-            re = new RegExp("^(?:" + regStr + ")$", "i");
-            exactCodeReCache.set(regStr, re);
-        }
-        return re;
-    }
-
-    function getScanCodeRe(regStr) {
-        let re = scanCodeReCache.get(regStr);
-        if (!re) {
-            re = new RegExp(
-                "\\s*(?:提[取示]|访问|查阅|取件|密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
-                    regStr +
-                    ")|^[码碼]?[】\\])）]?\\s*[:：【\\[ （(]*\\s*(" +
-                    regStr +
-                    ")[】\\])）]?" + "$",
-                "i"
-            );
-            scanCodeReCache.set(regStr, re);
-        }
-        return re;
-    }
-
-    function getHashCodeRe(regStr) {
-        let re = hashCodeReCache.get(regStr);
-        if (!re) {
-            re = new RegExp("#(" + regStr + ")");
-            hashCodeReCache.set(regStr, re);
-        }
-        return re;
-    }
-
-    function getOtherMatchers(mapped, sites) {
-        let other = otherMatcherCache.get(mapped);
-        if (!other) {
-            other = Object.keys(sites).filter(s => s !== mapped);
-            if (mapped !== "lanzou.com")
-                other.push(/lanzou(?:[eijlpqtvwxy])?\.com/i);
-            if (mapped !== "ctfile.com")
-                other.push(/(?:[a-z]\d{3}|\d{3}[a-z]|t00y)\.com|\.ctfile\.com/i);
-            otherMatcherCache.set(mapped, other);
-        }
-        return other;
-    }
 
     let host_suffix = "(?:com|cn|org|net|info|tv|cc|gov|edu|nz|me|io|ke|im|top|xyz|app|moe|in|pw|one|co|ml|art|vip|cam|fun)\\b",
         http_re_str = "(?:https?:\\/\\/|www\\.)[-\\w_.~/=?&#%+:!*@]+|(?<!@)(?:\\w[-\\w._]*\\." + host_suffix + ")(?:\\/[-\\w_.~/=?&#%+:!*@\\u4e00-\\u9fa5]*)?",
@@ -289,6 +238,74 @@ $(function () {
                 "img.",
                 "pic.",
             ];
+
+        const exactCodeReCache = new Map(),
+            scanCodeReCache = new Map(),
+            hashCodeReCache = new Map(),
+            otherMatcherCache = new Map();
+
+        function getExactCodeRe(regStr) {
+            let re = exactCodeReCache.get(regStr);
+            if (!re) {
+                re = new RegExp("^(?:" + regStr + ")$", "i");
+                exactCodeReCache.set(regStr, re);
+            }
+            return re;
+        }
+
+        function getScanCodeRe(regStr) {
+            let re = scanCodeReCache.get(regStr);
+            if (!re) {
+                re = new RegExp(
+                    "\\s*(?:提[取示]|访问|查阅|取件|密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
+                        regStr +
+                        ")|^[码碼]?[】\\])）]?\\s*[:：【\\[ （(]*\\s*(" +
+                        regStr +
+                        ")[】\\])）]?" + "$",
+                    "i"
+                );
+                scanCodeReCache.set(regStr, re);
+            }
+            return re;
+        }
+
+        function getHashCodeRe(regStr) {
+            let re = hashCodeReCache.get(regStr);
+            if (!re) {
+                re = new RegExp("#(" + regStr + ")");
+                hashCodeReCache.set(regStr, re);
+            }
+            return re;
+        }
+
+        function getOtherMatchers(mapped, sites) {
+            let other = otherMatcherCache.get(mapped);
+            if (!other) {
+                other = Object.keys(sites).filter(s => s !== mapped);
+                if (mapped !== "lanzou.com")
+                    other.push(/lanzou(?:[eijlpqtvwxy])?\.com/i);
+                if (mapped !== "ctfile.com")
+                    other.push(/(?:[a-z]\d{3}|\d{3}[a-z]|t00y)\.com|\.ctfile\.com/i);
+                otherMatcherCache.set(mapped, other);
+            }
+            return other;
+        }
+
+        function findExactCode(candidates, regStr) {
+            let re = getExactCodeRe(regStr);
+            return candidates.find(c => c && re.test(c));
+        }
+
+        function matchScanCode(text, regStr) {
+            let code = getScanCodeRe(regStr).exec(text);
+            if (code && (/^http/.test(code[1]) || /^http/.test(code[2])))
+                return null;
+            return code;
+        }
+
+        function matchHashCode(hash, regStr) {
+            return t.safeDecode(hash).match(getHashCodeRe(regStr));
+        }
 
         function trimTrailingPunct(str) {
             let prev;
@@ -441,6 +458,13 @@ $(function () {
             isLinkTextHref,
             cleanRedirect,
             shouldAddBlankTarget,
+            getExactCodeRe,
+            getScanCodeRe,
+            getHashCodeRe,
+            getOtherMatchers,
+            findExactCode,
+            matchScanCode,
+            matchHashCode,
         };
     })();
     
@@ -749,7 +773,7 @@ $(function () {
             function fillOnce() {
                 if (site.checkError && $("div.error-content:visible").length)
                     return "stop";
-                let input = $(site.inputSelector + (site.hidden ? "" : ":visible")),
+                let input = $(site.inputSelector + ":visible"),
                     button = $(site.buttonSelector);
                 function click() {
                     if (site.clickTimeout)
@@ -760,11 +784,10 @@ $(function () {
                     else if (button[0]) button[0].click();
                 }
 
-                let codeRe = getExactCodeRe(site.regStr),
-                    pwdParam = typeof site.password === "string" ? site.password : "password",
+                let pwdParam = typeof site.password === "string" ? site.password : "password",
                     candidates = [t.search(location, ["password", "pwd", pwdParam]), t.safeDecode(t.hashcode())];
                 if (site.store) candidates.unshift(t.get(host, false));
-                let code = candidates.find(c => c && codeRe.test(c));
+                let code = LinkCore.findExactCode(candidates, site.regStr);
                 if (!code) {
                     if (!input.length)
                         t.clog("无需填写密码!");
@@ -778,12 +801,7 @@ $(function () {
                 if (!input.length)
                     return "retry";
 
-                if (site.reverse) {
-                    click();
-                    input.val(code);
-                    if (site.inputEvent)
-                        input[0].dispatchEvent(new InputEvent("input"));
-                } else if (site.inputEvent) {
+                if (site.inputEvent) {
                     let tid = setInterval(() => {
                         input.val(code);
                         if (input.val() !== "") {
@@ -821,8 +839,8 @@ $(function () {
             let mapped = this.mapHost(a.host),
                 site = this.sites[mapped];
             if (site && site.regStr) {
-                let codeRe = getExactCodeRe(site.regStr),
-                    other = getOtherMatchers(mapped, this.sites),
+                let codeRe = LinkCore.getExactCodeRe(site.regStr),
+                    other = LinkCore.getOtherMatchers(mapped, this.sites),
                     pwdParam = typeof site.password === "string" ? site.password : "password";
 
                 if (site.redirect) this.redirect(a, site.redirect);
@@ -835,16 +853,13 @@ $(function () {
                             a.hash = '';
                         }
                     }
-                } else if (site.pathHash) {
-                    if (a.pathname.match(/\/f\/\w+/))
-                        a.href = a.href.replace("f/", "#/share-detail?id=");
                 } else if (site.searchPath) {
                     if (!a.search)
                         a.search = "?path=%2F";
                 }
 
                 if (site.password) {
-                    let result = t.safeDecode(a.hash).match(getHashCodeRe(site.regStr));
+                    let result = LinkCore.matchHashCode(a.hash, site.regStr);
                     if (result) {
                         if (!t.search(a, ["password", "pwd", pwdParam]))
                                 a.search = a.search ? a.search + "&" + pwdParam + "=" + encodeURIComponent(result[1]) : pwdParam + "=" + encodeURIComponent(result[1]);
@@ -853,10 +868,7 @@ $(function () {
                 }
                 
                 if (!codeRe.test(t.safeDecode(t.hashcode(a))) && !codeRe.test(t.search(a, ["password", "pwd", pwdParam]))) {
-                    let reg = getScanCodeRe(site.regStr),
-                        code = reg.exec($(a).text().trim());
-                    if (code && (/^http/.test(code[1]) || /^http/.test(code[2])))
-                        code = null;
+                    let code = LinkCore.matchScanCode($(a).text().trim(), site.regStr);
                     let scannedNodes = 0,
                         scannedChars = 0,
                         budgetHit = false;
@@ -888,9 +900,7 @@ $(function () {
                                 if (text.length > MAX_SCAN_CHARS - scannedChars)
                                     text = text.slice(0, MAX_SCAN_CHARS - scannedChars);
                                 scannedChars += text.length;
-                                code = reg.exec(text.trim());
-                                if (code && (/^http/.test(code[1]) || /^http/.test(code[2])))
-                                    code = null;
+                                code = LinkCore.matchScanCode(text.trim(), site.regStr);
                             }
 
                             next = next.nextSibling;
