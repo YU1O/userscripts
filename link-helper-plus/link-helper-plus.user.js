@@ -3,11 +3,11 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.2.1
+// @version         3.2.2
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
-// @icon            https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/icon.png
+// @icon            https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/icon.png?v=3.2.2
 // @compatible      chrome 90+
 // @compatible      firefox 90+
 // @compatible      edge Latest

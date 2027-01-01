@@ -4,7 +4,7 @@
 
 基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简，遵循 GPL-3.0。保留四项功能：网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
 
-当前版本 **3.2.1**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **3.2.2**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 安装
 
