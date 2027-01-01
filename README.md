@@ -6,7 +6,7 @@
 
 | 脚本 | 简介 | 安装地址 |
 | --- | --- | --- |
-| [链接助手](link-helper-plus/README.md) | 基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 重写精简，支持网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。 | [jsDelivr](https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js) / [GitHub raw](https://raw.githubusercontent.com/YU1O/userscripts/main/link-helper-plus/link-helper-plus.user.js) |
+| [链接助手](link-helper-plus/README.md) | 支持网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。 | [jsDelivr](https://cdn.jsdelivr.net/gh/YU1O/userscripts@main/link-helper-plus/link-helper-plus.user.js) / [GitHub raw](https://raw.githubusercontent.com/YU1O/userscripts/main/link-helper-plus/link-helper-plus.user.js) |
 
 ## 许可
 
