@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.1.3
+// @version         3.1.5
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -439,6 +439,22 @@ $(function () {
             "www.showdoc.com.cn", // ShowDoc
             "mypikpak.com", // PikPak
             "www.mypikpak.com", // PikPak
+            "terabox.com", // TeraBox
+            "www.terabox.com", // TeraBox
+            "terabox.app", // TeraBox
+            "www.terabox.app", // TeraBox
+            "1024terabox.com", // TeraBox
+            "www.1024terabox.com", // TeraBox
+            "1024tera.com", // TeraBox
+            "www.1024tera.com", // TeraBox
+            "teraboxshare.com", // TeraBox
+            "www.teraboxshare.com", // TeraBox
+            "teraboxlink.com", // TeraBox
+            "www.teraboxlink.com", // TeraBox
+            "terasharelink.com", // TeraBox
+            "www.terasharelink.com", // TeraBox
+            "terafileshare.com", // TeraBox
+            "www.terafileshare.com", // TeraBox
         ],
 
         mapHost(host) {
@@ -705,153 +721,671 @@ $(function () {
                 }
 
                 .lh-popup {
-                    font-size: 1em;
-                    font: 16px/1.5 'Microsoft Yahei',arial,helvetica,sans-serif;
+                    width: min(860px, calc(100vw - 32px)) !important;
+                    max-width: none !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    border-radius: 16px !important;
+                    background: #ffffff !important;
+                    color: #1e293b !important;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", Arial, sans-serif !important;
+                    font-size: 14px !important;
+                    line-height: 1.5 !important;
+                    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22), 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+                    overflow: hidden !important;
+                    text-align: left !important;
                 }
 
-                .lh-content {
-                    padding: 0;
-                }
-                
-                .lh-close {
-                    box-shadow: none;
-                }
-
-                .lh-close:focus {
-                    box-shadow: none;
-                }
-
-
-                .lh-menu {
-                    margin: 0;
-                    padding: 0;
-                    list-style: none;
-                    font-size: 18px;
-                }
-
-                .lh-item {
-                    padding-top: 20px;
-                    margin-bottom: 0;
-                }
-
-                .lh-item label{
-                    font-weight: normal;
-                    display: inline-block;
-                    font-size: 18px;
-                    margin-bottom: 0;
-                }
-
-                .lh-item input {
-                    -webkit-appearance: auto !important;
-                    background: white;
-                    width: auto;
-                    height: auto;
-                    float: none;
-                    margin-bottom: 0;
-                    border: 1px solid #e2e2e2;
-                    font-size: 18px;
-                    padding: 0;
-                }
-
-                .lh-item input[type="range"] {
-                    display: inline-block;
-                }
-
-                .lh-item select {
-                    width: auto;
-                    border: 1px solid #e2e2e2;
-                    font-size: 16px;
-                    display: inline-block;
-                    background-color: #f8f8f8;
-                    color: #aaaaaa;
-                    padding: 0 30px 0 2px;
-                    border-radius: 3px;
-                    height: 30px;
-                    line-height: 28px;
-                    outline: none;
-                    appearance: none;
-                    background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAANCAYAAAC+ct6XAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyJpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMC1jMDYwIDYxLjEzNDc3NywgMjAxMC8wMi8xMi0xNzozMjowMCAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNSBNYWNpbnRvc2giIHhtcE1NOkluc3RhbmNlSUQ9InhtcC5paWQ6RjBBRUQ1QTQ1QzkxMTFFMDlDNDdEQzgyNUE1RjI4MTEiIHhtcE1NOkRvY3VtZW50SUQ9InhtcC5kaWQ6RjBBRUQ1QTU1QzkxMTFFMDlDNDdEQzgyNUE1RjI4MTEiPiA8eG1wTU06RGVyaXZlZEZyb20gc3RSZWY6aW5zdGFuY2VJRD0ieG1wLmlpZDpGMEFFRDVBMjVDOTExMUUwOUM0N0RDODI1QTVGMjgxMSIgc3RSZWY6ZG9jdW1lbnRJRD0ieG1wLmRpZDpGMEFFRDVBMzVDOTExMUUwOUM0N0RDODI1QTVGMjgxMSIvPiA8L3JkZjpEZXNjcmlwdGlvbj4gPC9yZGY6UkRGPiA8L3g6eG1wbWV0YT4gPD94cGFja2V0IGVuZD0iciI/Pk5mU4QAAACUSURBVHjaYmRgYJD6////MwY6AyaGAQIspCieM2cOjKkIxCFA3A0TSElJoZ3FUCANxAeAWA6IOYG4iR5BjWwpCDQCcSnNgxoIVJCDFwnwA/FHWlp8EIpHSKoGgiggLkITewrEcbQO6mVAbAbE+VD+a3IsJTc7FQAxDxD7AbEzEF+jR1DDywtoCr9DbhwzDlRZDRBgACYqHJO9bkklAAAAAElFTkSuQmCC);
-                    background-position: center right;
-                    background-repeat: no-repeat;
-                }
-
-                .lh-item button {
-                    border: 1px solid #e2e2e2;
-                    font-size: 16px;
-                    padding: 2px 5px;
-                    border-radius: 10px;
-                    color: #000;
-                    background-color: #f0f0f0;
-                }
-
-                .lh-item button:hover {
-                    background-color: #3e97eb;
-                    color: white;
-                }
-
-                @keyframes hover-color {
-                    from {
-                        border-color: #e2e2e2;
-                    }
-                    to {
-                        border-color: #3e97eb;
-                    } 
-                }
-
-                .lh-item input[type="checkbox"] {
-                    display: none;
-                    position: absolute;
-                }
-
-                .lh-item input[type="checkbox"]+span {
-                    position: relative;
-                    padding-left: 30px;
-                    cursor: pointer;
-                }
-
-                .lh-item input[type="checkbox"]+span:hover:before {
-                    animation-duration: 0.4s;
-                    animation-fill-mode: both;
-                    animation-name: hover-color;
-                }
-
-                .lh-item input[type="checkbox"]+span:before {
-                    position: absolute;
-                    top: 2px;
-                    left: 5px;
-                    display: inline-block;
-                    width: 20px;
-                    height: 20px;
-                    content: "";
-                    border: 1px solid #e2e2e2;
-                    border-radius: 3px;
-                }
-
-                .lh-item input[type="checkbox"]+span:after {
-                    position: absolute;
-                    display: none;
-                    content: "";
-                    top: 4px;
-                    left: 12px;
+                .lh-popup *,
+                .lh-popup *::before,
+                .lh-popup *::after {
                     box-sizing: border-box;
-                    width: 6px;
-                    height: 12px;
-                    transform: rotate(45deg);
-                    border-width: 2px;
-                    border-style: solid;
-                    border-color: #fff;
-                    border-top: 0;
-                    border-left: 0
                 }
 
-                .lh-item input[type="checkbox"]:checked+span:before {
-                    animation-name: none;
-                    border: #3e97eb;
-                    background: #3e97eb;
+                .lh-popup .lh-title {
+                    margin: 0 !important;
+                    padding: 22px 58px 6px 26px !important;
+                    font-size: 20px !important;
+                    font-weight: 700 !important;
+                    line-height: 1.3 !important;
+                    color: #0f172a !important;
+                    text-align: left !important;
                 }
 
-                .lh-item input[type="checkbox"]:checked+span:after {
-                    display: block;
+                .lh-popup .lh-close {
+                    position: absolute !important;
+                    top: 14px !important;
+                    right: 14px !important;
+                    width: 34px !important;
+                    height: 34px !important;
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    border: 0 !important;
+                    border-radius: 9px !important;
+                    background: transparent !important;
+                    color: #64748b !important;
+                    font-size: 28px !important;
+                    font-weight: 400 !important;
+                    line-height: 1 !important;
+                    box-shadow: none !important;
+                    transition: background 0.15s ease, color 0.15s ease !important;
+                }
+
+                .lh-popup .lh-close:hover {
+                    background: #f1f5f9 !important;
+                    color: #0f172a !important;
+                }
+
+                .lh-popup .lh-close:focus {
+                    outline: none !important;
+                    box-shadow: none !important;
+                }
+
+                .lh-popup .lh-close:focus-visible {
+                    outline: none !important;
+                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.16) !important;
+                }
+
+                .lh-popup .lh-content {
+                    margin: 0 !important;
+                    padding: 0 26px 24px !important;
+                    max-height: calc(100vh - 128px) !important;
+                    overflow-y: auto !important;
+                    overflow-x: hidden !important;
+                    text-align: left !important;
+                    font-size: 13px !important;
+                    line-height: 1.5 !important;
+                    color: #334155 !important;
+                    scrollbar-width: thin;
+                    scrollbar-color: #cbd5e1 transparent;
+                }
+
+                .lh-popup .lh-content::-webkit-scrollbar {
+                    width: 8px;
+                }
+
+                .lh-popup .lh-content::-webkit-scrollbar-thumb {
+                    background: #cbd5e1;
+                    border-radius: 999px;
+                }
+
+                .lh-popup .lh-content::-webkit-scrollbar-track {
+                    background: transparent;
+                }
+
+                .lh-popup .lh-intro {
+                    margin: 0 0 14px !important;
+                    padding: 0 0 12px !important;
+                    border-bottom: 1px solid #eef4fa !important;
+                    color: #64748b !important;
+                    font-size: 12.5px !important;
+                    line-height: 1.5 !important;
+                }
+
+                .lh-popup .lh-grid {
+                    display: grid !important;
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+                    gap: 14px !important;
+                    align-items: start !important;
+                }
+
+                .lh-popup .lh-col {
+                    display: flex !important;
+                    flex-direction: column !important;
+                    gap: 14px !important;
+                    min-width: 0 !important;
+                }
+
+                .lh-popup .lh-section {
+                    margin: 0 !important;
+                    padding: 16px !important;
+                    min-width: 0 !important;
+                    background: #fbfdff !important;
+                    border: 1px solid #e2edf7 !important;
+                    border-radius: 12px !important;
+                    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+                }
+
+                .lh-popup .lh-section-head {
+                    display: flex !important;
+                    align-items: flex-start !important;
+                    gap: 10px !important;
+                    margin: 0 0 14px !important;
+                }
+
+                .lh-popup .lh-section-icon {
+                    flex: 0 0 30px !important;
+                    width: 30px !important;
+                    height: 30px !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    border-radius: 8px !important;
+                    background: #eaf4fd !important;
+                    color: #3e97eb !important;
+                }
+
+                .lh-popup .lh-section-icon svg {
+                    width: 17px !important;
+                    height: 17px !important;
+                    display: block !important;
+                }
+
+                .lh-popup .lh-section-title {
+                    margin: 0 0 2px !important;
+                    padding: 0 !important;
+                    font-size: 14px !important;
+                    font-weight: 700 !important;
+                    line-height: 1.4 !important;
+                    color: #0f172a !important;
+                }
+
+                .lh-popup .lh-section-desc {
+                    margin: 0 !important;
+                    color: #64748b !important;
+                    font-size: 12px !important;
+                    line-height: 1.45 !important;
+                }
+
+                .lh-popup .lh-switch-row {
+                    margin: 0 !important;
+                }
+
+                .lh-popup .lh-switch {
+                    position: relative !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    gap: 10px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    cursor: pointer !important;
+                    font-weight: 500 !important;
+                    font-size: 13px !important;
+                    color: #1e293b !important;
+                    line-height: 1.4 !important;
+                }
+
+                .lh-popup .lh-switch input {
+                    position: absolute !important;
+                    width: 1px !important;
+                    height: 1px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    opacity: 0 !important;
+                    pointer-events: none !important;
+                }
+
+                .lh-popup .lh-switch-track {
+                    position: relative !important;
+                    flex: 0 0 36px !important;
+                    width: 36px !important;
+                    height: 20px !important;
+                    border-radius: 999px !important;
+                    background: #cbd5e1 !important;
+                    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06) !important;
+                    transition: background 0.18s ease !important;
+                }
+
+                .lh-popup .lh-switch-thumb {
+                    position: absolute !important;
+                    top: 2px !important;
+                    left: 2px !important;
+                    width: 16px !important;
+                    height: 16px !important;
+                    border-radius: 50% !important;
+                    background: #ffffff !important;
+                    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25) !important;
+                    transition: transform 0.18s ease !important;
+                }
+
+                .lh-popup .lh-switch input:checked + .lh-switch-track {
+                    background: #3e97eb !important;
+                }
+
+                .lh-popup .lh-switch input:checked + .lh-switch-track .lh-switch-thumb {
+                    transform: translateX(16px) !important;
+                }
+
+                .lh-popup .lh-switch input:focus-visible + .lh-switch-track {
+                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.22) !important;
+                }
+
+                .lh-popup .lh-switch.is-disabled {
+                    opacity: 0.5 !important;
+                    cursor: not-allowed !important;
+                }
+
+                .lh-popup .lh-switch-hint {
+                    margin: 6px 0 0 46px !important;
+                    color: #64748b !important;
+                    font-size: 12px !important;
+                    line-height: 1.55 !important;
+                }
+
+                .lh-popup .lh-sub-switch {
+                    margin-top: 12px !important;
+                }
+
+                .lh-popup .lh-subblock.is-disabled {
+                    opacity: 0.55 !important;
+                }
+
+                .lh-popup .lh-divider {
+                    height: 1px !important;
+                    margin: 14px 0 !important;
+                    padding: 0 !important;
+                    border: 0 !important;
+                    background: #eaf1f8 !important;
+                }
+
+                .lh-popup .lh-field-label-row {
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 8px !important;
+                    margin: 0 0 3px !important;
+                }
+
+                .lh-popup .lh-field-label {
+                    display: inline-block !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    font-size: 13px !important;
+                    font-weight: 600 !important;
+                    line-height: 1.4 !important;
+                    color: #334155 !important;
+                }
+
+                .lh-popup .lh-field-count {
+                    flex: 0 0 auto !important;
+                    padding: 1px 7px !important;
+                    border-radius: 999px !important;
+                    background: #eef4fa !important;
+                    color: #94a3b8 !important;
+                    font-size: 11.5px !important;
+                    line-height: 1.6 !important;
+                    white-space: nowrap !important;
+                }
+
+                .lh-popup .lh-field-hint {
+                    margin: 0 0 8px !important;
+                    padding: 0 !important;
+                    color: #64748b !important;
+                    font-size: 12px !important;
+                    line-height: 1.55 !important;
+                }
+
+                .lh-popup .lh-site-name {
+                    color: #0f172a !important;
+                    font-weight: 600 !important;
+                    word-break: break-all !important;
+                }
+
+                .lh-popup .lh-input-row {
+                    display: flex !important;
+                    align-items: stretch !important;
+                    gap: 8px !important;
+                    min-width: 0 !important;
+                    margin: 0 !important;
+                }
+
+                .lh-popup .lh-input {
+                    flex: 1 1 0% !important;
+                    min-width: 0 !important;
+                    width: auto !important;
+                    height: 36px !important;
+                    margin: 0 !important;
+                    padding: 0 10px !important;
+                    border: 1px solid #cbd5e1 !important;
+                    border-radius: 8px !important;
+                    background: #ffffff !important;
+                    background-image: none !important;
+                    color: #0f172a !important;
+                    font-family: inherit !important;
+                    font-size: 13px !important;
+                    font-weight: 400 !important;
+                    line-height: normal !important;
+                    box-shadow: none !important;
+                    outline: none !important;
+                    -webkit-appearance: none !important;
+                    appearance: none !important;
+                    transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+                }
+
+                .lh-popup .lh-input::placeholder {
+                    color: #94a3b8 !important;
+                    opacity: 1 !important;
+                }
+
+                .lh-popup .lh-input:focus {
+                    border-color: #3e97eb !important;
+                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.12) !important;
+                }
+
+                .lh-popup .lh-input.is-invalid {
+                    border-color: #dc2626 !important;
+                    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1) !important;
+                }
+
+                .lh-popup .lh-input:disabled {
+                    background: #f1f5f9 !important;
+                    color: #94a3b8 !important;
+                    cursor: not-allowed !important;
+                }
+
+                .lh-popup .lh-btn {
+                    flex: 0 0 auto !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    width: auto !important;
+                    height: 36px !important;
+                    margin: 0 !important;
+                    padding: 0 14px !important;
+                    border: 1px solid #cbd5e1 !important;
+                    border-radius: 8px !important;
+                    background: #ffffff !important;
+                    background-image: none !important;
+                    color: #334155 !important;
+                    font-family: inherit !important;
+                    font-size: 13px !important;
+                    font-weight: 600 !important;
+                    line-height: 1 !important;
+                    white-space: nowrap !important;
+                    cursor: pointer !important;
+                    box-shadow: none !important;
+                    -webkit-appearance: none !important;
+                    appearance: none !important;
+                    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+                }
+
+                .lh-popup .lh-btn:hover:not(:disabled) {
+                    background: #f1f5f9 !important;
+                    border-color: #94a3b8 !important;
+                }
+
+                .lh-popup .lh-btn-primary {
+                    background: #3e97eb !important;
+                    border-color: #3e97eb !important;
+                    color: #ffffff !important;
+                }
+
+                .lh-popup .lh-btn-primary:hover:not(:disabled) {
+                    background: #2f86db !important;
+                    border-color: #2f86db !important;
+                    color: #ffffff !important;
+                }
+
+                .lh-popup .lh-btn:disabled {
+                    opacity: 0.55 !important;
+                    cursor: not-allowed !important;
+                }
+
+                .lh-popup .lh-btn:focus-visible {
+                    outline: none !important;
+                    box-shadow: 0 0 0 3px rgba(62, 151, 235, 0.2) !important;
+                }
+
+                .lh-popup .lh-inline-action {
+                    margin: 0 0 2px !important;
+                }
+
+                .lh-popup .lh-error {
+                    display: none !important;
+                    margin: 6px 0 0 !important;
+                    padding: 0 !important;
+                    color: #b91c1c !important;
+                    font-size: 12px !important;
+                    line-height: 1.4 !important;
+                }
+
+                .lh-popup .lh-error.is-visible {
+                    display: block !important;
+                }
+
+                .lh-popup .lh-tag-list {
+                    display: flex !important;
+                    flex-wrap: wrap !important;
+                    align-items: center !important;
+                    gap: 6px !important;
+                    min-height: 24px !important;
+                    margin: 9px 0 0 !important;
+                    padding: 0 !important;
+                }
+
+                .lh-popup .lh-empty {
+                    color: #94a3b8 !important;
+                    font-size: 12px !important;
+                    line-height: 1.5 !important;
+                }
+
+                .lh-popup .lh-tag {
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    gap: 4px !important;
+                    max-width: 100% !important;
+                    margin: 0 !important;
+                    padding: 3px 4px 3px 9px !important;
+                    border: 1px solid #dbe9f6 !important;
+                    border-radius: 999px !important;
+                    background: #ffffff !important;
+                    color: #334155 !important;
+                    font-size: 12px !important;
+                    line-height: 1.5 !important;
+                }
+
+                .lh-popup .lh-tag-current {
+                    border-color: #b9daf5 !important;
+                    background: #f0f8fe !important;
+                }
+
+                .lh-popup .lh-tag-badge {
+                    flex: 0 0 auto !important;
+                    padding: 0 5px !important;
+                    border-radius: 999px !important;
+                    background: #e1f0fc !important;
+                    color: #3e97eb !important;
+                    font-size: 10.5px !important;
+                    line-height: 1.6 !important;
+                    white-space: nowrap !important;
+                }
+
+                .lh-popup .lh-tag-text {
+                    overflow-wrap: anywhere !important;
+                }
+
+                .lh-popup .lh-tag-del {
+                    flex: 0 0 18px !important;
+                    display: inline-flex !important;
+                    align-items: center !important;
+                    justify-content: center !important;
+                    width: 18px !important;
+                    height: 18px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    border: 0 !important;
+                    border-radius: 50% !important;
+                    background: transparent !important;
+                    color: #94a3b8 !important;
+                    font-family: inherit !important;
+                    font-size: 15px !important;
+                    font-weight: 400 !important;
+                    line-height: 1 !important;
+                    cursor: pointer !important;
+                    box-shadow: none !important;
+                    -webkit-appearance: none !important;
+                    appearance: none !important;
+                }
+
+                .lh-popup .lh-tag-del:hover:not(:disabled) {
+                    background: #fee2e2 !important;
+                    color: #dc2626 !important;
+                }
+
+                .lh-popup .lh-tag-del:focus-visible {
+                    outline: none !important;
+                    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25) !important;
+                }
+
+                .lh-popup .lh-tag-del:disabled {
+                    opacity: 0.45 !important;
+                    cursor: not-allowed !important;
+                }
+
+                .lh-popup .lh-note {
+                    margin: 12px 0 0 !important;
+                    padding: 8px 10px !important;
+                    border: 1px solid #d3e7f8 !important;
+                    border-radius: 8px !important;
+                    background: #f1f8fe !important;
+                    color: #3f6a8a !important;
+                    font-size: 11.5px !important;
+                    line-height: 1.55 !important;
+                }
+
+                .lh-popup .lh-notice {
+                    display: none !important;
+                    margin: 0 0 12px !important;
+                    padding: 9px 11px !important;
+                    border: 1px solid #f5e1b8 !important;
+                    border-radius: 8px !important;
+                    background: #fffaf0 !important;
+                    color: #8a5a12 !important;
+                    font-size: 12px !important;
+                    line-height: 1.55 !important;
+                }
+
+                .lh-popup .lh-notice.is-visible {
+                    display: block !important;
+                }
+
+                .lh-popup .lh-target-options.is-disabled {
+                    opacity: 0.55 !important;
+                }
+
+                .lh-popup .lh-value-pill {
+                    flex: 0 0 auto !important;
+                    padding: 1px 8px !important;
+                    border-radius: 999px !important;
+                    background: #eaf4fd !important;
+                    color: #3e97eb !important;
+                    font-size: 12px !important;
+                    font-weight: 600 !important;
+                    line-height: 1.6 !important;
+                    white-space: nowrap !important;
+                }
+
+                .lh-popup .lh-range {
+                    display: block !important;
+                    width: 100% !important;
+                    height: 4px !important;
+                    margin: 12px 0 6px !important;
+                    padding: 0 !important;
+                    border: 0 !important;
+                    border-radius: 999px !important;
+                    background: linear-gradient(to right, #3e97eb 0%, #3e97eb var(--lh-range, 50%), #dbe9f6 var(--lh-range, 50%), #dbe9f6 100%) !important;
+                    outline: none !important;
+                    cursor: pointer !important;
+                    -webkit-appearance: none !important;
+                    appearance: none !important;
+                }
+
+                .lh-popup .lh-range::-webkit-slider-thumb {
+                    width: 16px !important;
+                    height: 16px !important;
+                    border: 2px solid #ffffff !important;
+                    border-radius: 50% !important;
+                    background: #3e97eb !important;
+                    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25) !important;
+                    cursor: pointer !important;
+                    -webkit-appearance: none !important;
+                    appearance: none !important;
+                }
+
+                .lh-popup .lh-range::-moz-range-track {
+                    height: 4px !important;
+                    border-radius: 999px !important;
+                    background: #dbe9f6 !important;
+                }
+
+                .lh-popup .lh-range::-moz-range-progress {
+                    height: 4px !important;
+                    border-radius: 999px !important;
+                    background: #3e97eb !important;
+                }
+
+                .lh-popup .lh-range::-moz-range-thumb {
+                    width: 14px !important;
+                    height: 14px !important;
+                    border: 2px solid #ffffff !important;
+                    border-radius: 50% !important;
+                    background: #3e97eb !important;
+                    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25) !important;
+                    cursor: pointer !important;
+                }
+
+                .lh-popup .lh-range:focus-visible::-webkit-slider-thumb {
+                    box-shadow: 0 0 0 4px rgba(62, 151, 235, 0.18), 0 1px 4px rgba(15, 23, 42, 0.25) !important;
+                }
+
+                .lh-popup .lh-range:focus-visible::-moz-range-thumb {
+                    box-shadow: 0 0 0 4px rgba(62, 151, 235, 0.18), 0 1px 4px rgba(15, 23, 42, 0.25) !important;
+                }
+
+                .lh-popup .lh-range-scale {
+                    display: flex !important;
+                    justify-content: space-between !important;
+                    margin: 0 !important;
+                    padding: 0 1px !important;
+                    color: #94a3b8 !important;
+                    font-size: 11px !important;
+                    line-height: 1 !important;
+                }
+
+                @media (max-width: 720px) {
+                    .lh-popup {
+                        width: calc(100vw - 20px) !important;
+                        margin: 0 !important;
+                        border-radius: 14px !important;
+                    }
+
+                    .lh-popup .lh-title {
+                        padding: 18px 50px 4px 18px !important;
+                        font-size: 18px !important;
+                    }
+
+                    .lh-popup .lh-content {
+                        padding: 0 16px 18px !important;
+                        max-height: calc(100vh - 110px) !important;
+                    }
+
+                    .lh-popup .lh-grid {
+                        display: flex !important;
+                        flex-direction: column !important;
+                        align-items: stretch !important;
+                        gap: 12px !important;
+                    }
+
+                    .lh-popup .lh-col {
+                        display: contents !important;
+                    }
+
+                    .lh-popup .lh-section-redirect { order: 1; }
+                    .lh-popup .lh-section-text { order: 2; }
+                    .lh-popup .lh-section-auto { order: 3; }
+                    .lh-popup .lh-section-newtab { order: 4; }
+
+                    .lh-popup .lh-section {
+                        padding: 14px !important;
+                    }
+
+                    .lh-popup .lh-close {
+                        top: 10px !important;
+                        right: 10px !important;
+                    }
                 }
             `);
             
@@ -868,244 +1402,416 @@ $(function () {
             }
             
             function showSettings() {
-                let html = `<ul class="lh-menu">
-                    <li class="lh-item">
-                        <label title="勾选此项可关闭移除链接重定向功能">
-                            <input type="checkbox" id="excludeAll" />
-                            <span style="color: red">*</span>
-                        </label>
-                        <label title="例外域名对应的链接不会被净化或替换, 误净化或误替换时可添加以不移除重定向">
-                            <input list="excludeHosts" id="excludeHost" placeholder="例外域名" />
-                        </label>
-                        <button id="addExcludeHost" title="添加例外域名">添加</button>
-                        <datalist id="excludeHosts"></datalist>
-                    </li>
-                    <li class="lh-item">
-                        <label title="默认500，步进50">
-                            文本转链接的字符数限制
-                            <br />
-                            <input type="range" id="limitText" min="200" max="800" step="50" />
-                            <br />
-                            <span>500</span>
-                        </label>
-                    </li>
-                    <li class="lh-item">
-                        <label title="勾选后所有文本转链接后自动打开">
-                            <input type="checkbox" id="autoClickAll" />
-                            <span style="color: red">*</span>
-                        </label>
-                        <label title="域名对应的文本转链接后自动打开">
-                            <input list="autoClickHosts" id="autoClickHost" placeholder="自动打开域名" />
-                        </label>
-                        <button id="addAutoClickHost" title="添加自动打开域名">添加</button>
-                        <datalist id="autoClickHosts"></datalist>
-                    </li>
-                    <li class="lh-item">
-                        <button type="button" id="autoClick" title="当前站点的文本转链接后自动打开">自动打开链接文本</button>
-                        <select id="autoClickSites" title="自动打开链接文本的站点" style="display: none"></select>
-                        <button id="removeAutoClick" title="删除文本转链接后自动打开的站点" style="display: none">删除</button>
-                    </li>
-                    <li class="lh-item lh-target-blank">
-                        <label title="启用新标签打开链接功能">
-                            <input id="addBlank" type="checkbox" />
-                            <span>新标签打开链接</span>
-                        </label>
-                        <label title="新标签打开相对链接，不勾选新标签打开时无法更改此项" style="margin-left: 20px">
-                            <input id="relative" type="checkbox" />
-                            <span>相对链接</span>
-                        </label>
-                    </li>
-                    <li class="lh-item">
-                        <button type="button" id="defaultTarget" title="当前站点的链接保持默认打开方式，优先级最高，多用于文档教程类网站">保持链接默认打开方式</button>
-                        <select id="defaultTargetSites" title="链接保持默认打开方式的站点" style="display: none"></select>
-                        <button id="removeDefault" title="删除链接默认打开方式的站点" style="display: none">删除</button>
-                    </li>
-                </ul>`;
+                const svgOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+                const icons = {
+                    redirect: svgOpen + '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+                    text: svgOpen + '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>',
+                    auto: svgOpen + '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+                    newTab: svgOpen + '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><path d="M15 13h4v4"/><path d="M19 13l-5 5"/></svg>',
+                };
+                let html = `
+                    <div class="lh-panel">
+                        <div class="lh-intro">设置保存在当前浏览器，修改后立即生效。</div>
+                        <div class="lh-grid">
+                            <div class="lh-col">
+                                <section class="lh-section lh-section-redirect">
+                                    <div class="lh-section-head">
+                                        <div class="lh-section-icon">${icons.redirect}</div>
+                                        <div>
+                                            <h3 class="lh-section-title">移除链接重定向</h3>
+                                            <p class="lh-section-desc">去掉跳转中转，还原真实链接地址</p>
+                                        </div>
+                                    </div>
+                                    <div class="lh-switch-row">
+                                        <label class="lh-switch">
+                                            <input type="checkbox" id="lhRedirectEnabled" />
+                                            <span class="lh-switch-track"><span class="lh-switch-thumb"></span></span>
+                                            <span class="lh-switch-text">启用移除链接重定向</span>
+                                        </label>
+                                    </div>
+                                    <div class="lh-divider"></div>
+                                    <div class="lh-subblock" id="lhExcludeBlock">
+                                        <div class="lh-field-label-row">
+                                            <label class="lh-field-label" for="lhExcludeHost">例外域名</label>
+                                            <span class="lh-field-count" id="lhExcludeCount">0 项</span>
+                                        </div>
+                                        <p class="lh-field-hint">命中这些域名的链接不会被净化或替换，子域名同样匹配。</p>
+                                        <div class="lh-input-row">
+                                            <input class="lh-input" id="lhExcludeHost" type="text" placeholder="例如 example.com" autocomplete="off" spellcheck="false" />
+                                            <button class="lh-btn lh-btn-primary" id="lhAddExcludeHost" type="button">添加</button>
+                                        </div>
+                                        <div class="lh-error" id="lhExcludeError" role="alert"></div>
+                                        <div class="lh-tag-list" id="lhExcludeList"></div>
+                                    </div>
+                                </section>
+                                <section class="lh-section lh-section-text">
+                                    <div class="lh-section-head">
+                                        <div class="lh-section-icon">${icons.text}</div>
+                                        <div>
+                                            <h3 class="lh-section-title">文本转链接</h3>
+                                            <p class="lh-section-desc">把页面上的纯文本网址转换成可点击链接</p>
+                                        </div>
+                                    </div>
+                                    <div class="lh-field-label-row">
+                                        <label class="lh-field-label" for="lhLimitText">最大扫描字符数</label>
+                                        <span class="lh-value-pill"><span id="lhLimitTextValue">500</span> 字符</span>
+                                    </div>
+                                    <p class="lh-field-hint">长度达到该值的文本不会被转换。</p>
+                                    <input class="lh-range" id="lhLimitText" type="range" min="200" max="800" step="50" />
+                                    <div class="lh-range-scale"><span>200</span><span>800</span></div>
+                                </section>
+                            </div>
+                            <div class="lh-col">
+                                <section class="lh-section lh-section-auto">
+                                    <div class="lh-section-head">
+                                        <div class="lh-section-icon">${icons.auto}</div>
+                                        <div>
+                                            <h3 class="lh-section-title">自动打开</h3>
+                                            <p class="lh-section-desc">文本转链接生成后立即打开链接</p>
+                                        </div>
+                                    </div>
+                                    <div class="lh-switch-row">
+                                        <label class="lh-switch">
+                                            <input type="checkbox" id="lhAutoClickAll" />
+                                            <span class="lh-switch-track"><span class="lh-switch-thumb"></span></span>
+                                            <span class="lh-switch-text">自动打开所有文本转链接</span>
+                                        </label>
+                                        <p class="lh-switch-hint">开启后页面任意纯文本转成链接都会立即打开，请谨慎使用。</p>
+                                    </div>
+                                    <div class="lh-divider"></div>
+                                    <div class="lh-subblock">
+                                        <div class="lh-field-label-row">
+                                            <label class="lh-field-label" for="lhAutoClickHost">自动打开域名</label>
+                                            <span class="lh-field-count" id="lhAutoClickHostCount">0 项</span>
+                                        </div>
+                                        <p class="lh-field-hint">链接域名与列表完全一致时自动打开，不匹配子域名。</p>
+                                        <div class="lh-input-row">
+                                            <input class="lh-input" id="lhAutoClickHost" type="text" placeholder="例如 pan.baidu.com" autocomplete="off" spellcheck="false" />
+                                            <button class="lh-btn lh-btn-primary" id="lhAddAutoClickHost" type="button">添加</button>
+                                        </div>
+                                        <div class="lh-error" id="lhAutoClickHostError" role="alert"></div>
+                                        <div class="lh-tag-list" id="lhAutoClickHostList"></div>
+                                    </div>
+                                    <div class="lh-note">脚本已内置 Google Drive、Dropbox、PikPak、TeraBox 等无需提取码的网盘域名，这些域名始终自动打开，无需重复添加。</div>
+                                    <div class="lh-divider"></div>
+                                    <div class="lh-subblock">
+                                        <div class="lh-field-label-row">
+                                            <label class="lh-field-label">当前站点自动打开</label>
+                                            <span class="lh-field-count" id="lhAutoClickSiteCount">0 项</span>
+                                        </div>
+                                        <p class="lh-field-hint">当前站点：<span class="lh-site-name" id="lhAutoClickCurrentHost"></span>。加入后，该网站内文本转链接生成的链接都会自动打开。</p>
+                                        <div class="lh-inline-action">
+                                            <button class="lh-btn" id="lhAddAutoClickSite" type="button">添加当前站点</button>
+                                        </div>
+                                        <div class="lh-tag-list" id="lhAutoClickSiteList"></div>
+                                    </div>
+                                </section>
+                                <section class="lh-section lh-section-newtab">
+                                    <div class="lh-section-head">
+                                        <div class="lh-section-icon">${icons.newTab}</div>
+                                        <div>
+                                            <h3 class="lh-section-title">新标签打开</h3>
+                                            <p class="lh-section-desc">给页面上的链接添加新标签打开方式</p>
+                                        </div>
+                                    </div>
+                                    <div class="lh-notice" id="lhDefaultTargetNotice" role="status">当前站点已设为「保持默认打开方式」，以下新标签设置在此站点不生效。</div>
+                                    <div id="lhTargetOptions">
+                                        <div class="lh-switch-row">
+                                            <label class="lh-switch" id="lhAddBlankSwitch">
+                                                <input type="checkbox" id="lhAddBlank" />
+                                                <span class="lh-switch-track"><span class="lh-switch-thumb"></span></span>
+                                                <span class="lh-switch-text">新标签打开链接</span>
+                                            </label>
+                                        </div>
+                                        <div class="lh-switch-row lh-sub-switch">
+                                            <label class="lh-switch" id="lhRelativeSwitch">
+                                                <input type="checkbox" id="lhRelative" />
+                                                <span class="lh-switch-track"><span class="lh-switch-thumb"></span></span>
+                                                <span class="lh-switch-text">相对链接也新标签打开</span>
+                                            </label>
+                                            <p class="lh-switch-hint">仅在上方启用新标签打开时生效。</p>
+                                        </div>
+                                    </div>
+                                    <div class="lh-divider"></div>
+                                    <div class="lh-subblock">
+                                        <div class="lh-field-label-row">
+                                            <label class="lh-field-label">保持链接默认打开方式</label>
+                                            <span class="lh-field-count" id="lhDefaultTargetCount">0 项</span>
+                                        </div>
+                                        <p class="lh-field-hint">当前站点：<span class="lh-site-name" id="lhDefaultTargetCurrentHost"></span>。加入后，该网站内链接保持原站默认打开方式，不强制新标签，优先级最高。</p>
+                                        <div class="lh-inline-action">
+                                            <button class="lh-btn" id="lhAddDefaultTarget" type="button">添加当前站点</button>
+                                        </div>
+                                        <div class="lh-tag-list" id="lhDefaultTargetList"></div>
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>`;
+
+                let $popup = null;
 
                 Swal.fire({
-                        title: '链接助手配置',
-                        html,
-                        showCloseButton: true,
-                        showConfirmButton: false,
-                        customClass: {
-                            popup: "lh-popup",
-                            content: "lh-content",
-                            closeButton: "lh-close"
-                        },
-                        didRender: () => {
-                            
-                            checkbox("excludeAll");
-                            
-                            datainput("excludeHost", "#addExcludeHost", "例外");
-                            
-                            $("#addExcludeHost")
-                            .on("mouseenter", o => $("#excludeHost").trigger("blur"));
-                            
-                            let len = t.get("textLength", 500);
-                            if(len != 500) $("#limitText").val(len).nextAll("span").text(len);
-                            $("#limitText").on("input", o => $(o.target).nextAll("span").text($(o.target).val()));
-                            
-                            checkbox("autoClickAll");
-                            
-                            datainput("autoClickHost", "#addAutoClickHost", "自动打开");
-                            
-                            $("#addAutoClickHost")
-                            .on("mouseenter", o => $("#autoClickHost").trigger("blur"));
-                            
-                            select("autoClickSites", "#autoClick");
-                            
-                            $("#removeAutoClick").on("click", async o => {
-                                let autoClickSites = t.get("autoClickSites", []),
-                                    select = $("#autoClickSites"),
-                                    selected = select[0].selectedOptions[0],
-                                    value = selected.value;
-                                if (await confirmDelete(`是否删除自动打开站点[${value}]？`)) {
-                                    autoClickSites = autoClickSites.filter(s => s != value);
-                                    if (autoClickSites.length)
-                                        t.set("autoClickSites", autoClickSites);
-                                    else
-                                        t.delete("autoClickSites");
-                                }
-                                showSettings();
-                            });
-                            
-                            $("#autoClick").on("click", o => {
-                                let autoClickSites = t.get("autoClickSites", []),
-                                    select = $("#autoClickSites");
-                                autoClickSites.push(locHost);
-                                select.append(`<option value="${locHost}" selected>${locHost}</option>`);
-                                t.set("autoClickSites", autoClickSites);
-                                $("#autoClick").hide();
-                                select.show();
-                                $("#removeAutoClick").show();
-                            });
-                            
-                            checkbox("isAddBlank", true, "#addBlank");
+                    title: "链接助手配置",
+                    html,
+                    width: 860,
+                    showCloseButton: true,
+                    showConfirmButton: false,
+                    customClass: {
+                        popup: "lh-popup",
+                        title: "lh-title",
+                        htmlContainer: "lh-content",
+                        closeButton: "lh-close",
+                    },
+                    didRender: () => {
+                        $popup = $(Swal.getPopup ? Swal.getPopup() : ".lh-popup");
+                        if (!$popup.length) $popup = $(".lh-popup").last();
+                        const $el = id => $popup.find("#" + id);
+                        // 两列配平：左列放重定向 + 新标签，右列放文本转链接 + 自动打开
+                        let $cols = $popup.find(".lh-grid > .lh-col");
+                        $popup.find(".lh-section-text").prependTo($cols.eq(1));
+                        $popup.find(".lh-section-newtab").appendTo($cols.eq(0));
+                        const getList = key => {
+                            let data = t.get(key, []);
+                            return Array.isArray(data) ? data.slice() : [];
+                        };
+                        const saveList = (key, data) => {
+                            if (data.length) t.set(key, data);
+                            else t.delete(key);
+                        };
+                        const setError = ($input, $error, msg) => {
+                            $error.text(msg || "").toggleClass("is-visible", !!msg);
+                            $input.toggleClass("is-invalid", !!msg).attr("aria-invalid", msg ? "true" : "false");
+                        };
 
-                            checkbox("relative");
-                            
-                            select("defaultTargetSites", "#defaultTarget, .lh-target-blank");
-                            
-                            $("#removeDefault").on("click", async o => {
-                                let defaultSites = t.get("defaultTargetSites", []),
-                                    select = $("#defaultTargetSites"),
-                                    selected = select[0].selectedOptions[0],
-                                    value = selected.value;
-                                if (await confirmDelete(`是否删除保持默认打开方法站点[${value}]？`)) {
-                                    defaultSites = defaultSites.filter(s => s != value);
-                                    if (defaultSites.length)
-                                        t.set("defaultTargetSites", defaultSites);
-                                    else
-                                        t.delete("defaultTargetSites");
-                                }
-                                showSettings();
+                        function renderHostList({ key, listId, countId, label }) {
+                            let data = getList(key);
+                            let $list = $el(listId);
+                            $el(countId).text(data.length + " 项");
+                            $list.empty();
+                            if (!data.length) {
+                                $list.append($('<span class="lh-empty"></span>').text("暂未添加"));
+                                return;
+                            }
+                            data.forEach(host => {
+                                let $tag = $('<span class="lh-tag"></span>');
+                                $('<span class="lh-tag-text"></span>').text(host).appendTo($tag);
+                                $('<button type="button" class="lh-tag-del"></button>')
+                                    .attr({ title: `删除 ${host}`, "aria-label": `删除${label}${host}` })
+                                    .text("×")
+                                    .on("click", async () => {
+                                        if (await confirmDelete(`是否删除${label}「${host}」？`)) {
+                                            saveList(key, getList(key).filter(d => d !== host));
+                                            t.showNotice(`删除${label}「${host}」成功！`);
+                                        }
+                                        showSettings();
+                                    }).appendTo($tag);
+                                $list.append($tag);
                             });
-                            
-                            $("#defaultTarget").on("click", o => {
-                                let defaultSites = t.get("defaultTargetSites", []),
-                                    select = $("#defaultTargetSites");
-                                defaultSites.push(locHost);
-                                select.append(`<option value="${locHost}" selected>${locHost}</option>`);
-                                t.set("defaultTargetSites", defaultSites);
-                                $("#defaultTarget").hide();
-                                select.show();
-                                $("#removeDefault").show();
-                                $("#addBlank").parents("li").fadeOut();
-                                $("#relative").parents("li").fadeOut();
-                            });
-                        },
-                        willClose: () => {
-                            let len = $("#limitText").val();
-                            if (len != "500" || t.get("textLength", false)) t.set("textLength", len);
-                        },
-                    });
-                
-                function checkbox(name, value = false, selector = "#" + name) {
-                    let checked = t.get(name, value),
-                        current = $(selector),
-                        next = current.parent().next().children();
-                    current.prop("checked", checked);
-                    if (next.length) {
-                        if (next.prop("type") === "checkbox") checked = !checked;
-                        next.prop("disabled", checked);
-                    }
-                    
-                    current.on("change", o => {
-                        let checked = o.target.checked;
-                        t.set(name, checked);
-                        if (next.length) {
-                            if (next.prop("type") === "checkbox") checked = !checked;
-                            next.prop("disabled", checked);
                         }
-                    });
-                }
-                
-                function select(name, hide = "") {
-                    let data = t.get(name, []),
-                        select = $("#" + name);
-                    if (data.length) {
-                        for (let d of data) {
-                            if (d === locHost) {
-                                hide && $(hide).hide();
-                                select.append(`<option value="${d}" selected>${d}</option>`);
-                            } else
-                                select.append(`<option value="${d}">${d}</option>`);
-                        }
-                        select.show().next("button").show();
-                    }
-                }
-                
-                function datalist(name) {
-                    let data = t.get(name, []),
-                        list = $("#" + name);
-                    if (data.length) {
-                        for (let d of data)
-                        list.append(`<option value="${d}"></option>`);
-                    }
-                }
-                
-                function datainput(inputId, btnSlt, title) {
-                    let name = inputId + "s",
-                        inputSlt = "#" + inputId;
-                    datalist(name);
-                    
-                    
-                    $(inputSlt).on("change", o => {
-                        let data = t.get(name, []),
-                            host = o.target.value.trim();
-                        
-                        if (data.includes(host))
-                            $(btnSlt).prop("title", `删除${title}域名`).text("删除").one("click", async o => {
-                                if (await confirmDelete(`是否删除${title}域名<${host}>？`)) {
-                                    let data = t.get(name, []).filter(d => d != host);
-                                    if (data.length)
-                                        t.set(name, data);
-                                    else
-                                        t.delete(name);
-                                    t.showNotice(`删除${title}域名<${host}>成功！`);
+
+                        function bindHostAdder({ key, inputId, buttonId, errorId, label, listId, countId }) {
+                            let $input = $el(inputId), $button = $el(buttonId), $error = $el(errorId);
+                            function submit() {
+                                let value = ($input.val() || "").trim().toLowerCase();
+                                setError($input, $error, "");
+                                if (!value || !/^[-\w]+(?:\.[-\w]+)+$/.test(value)) {
+                                    setError($input, $error, "请输入有效域名，例如 example.com");
+                                    t.showNotice("请输入有效域名！");
+                                    $input.trigger("focus");
+                                    return;
                                 }
-                                showSettings();
+                                let data = getList(key);
+                                if (data.includes(value)) {
+                                    setError($input, $error, "该域名已经在列表中");
+                                    $input.trigger("focus");
+                                    return;
+                                }
+                                data.push(value);
+                                t.set(key, data);
+                                $input.val("");
+                                t.showNotice(`添加${label}「${value}」成功！`);
+                                renderHostList({ key, listId, countId, label });
+                                $input.trigger("focus");
+                            }
+                            $button.on("click", submit);
+                            $input.on("keydown", e => {
+                                if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    submit();
+                                }
                             });
-                        else
-                            $(btnSlt).prop("title", `添加${title}域名`).text("添加").one("click", o => add(name, inputSlt));
-                    });
-                }
-                
-                function add(name, selector) {
-                    let node = $(selector),
-                        value = node.val();
-                    if (value && !value.includes("example.com") && value.match(/^[-\w]+(?:\.[-\w]+)+$/)) {
-                        let data = t.get(name, []),
-                            list = $("#" + name);
-                        data.push(value);
-                        t.set(name, data);
-                        node.val("");
-                        list.append(`<option value="${value}"></option>`);
-                        t.showNotice(`添加域名<${value}>成功！`);
-                    } else t.showNotice("请输入有效域名！");
-                }
+                            $input.on("input", () => setError($input, $error, ""));
+                            renderHostList({ key, listId, countId, label });
+                        }
+
+                        function renderSiteList({ key, listId, countId, label, buttonId, currentId }) {
+                            let data = getList(key);
+                            let $list = $el(listId);
+                            $el(currentId).text(locHost);
+                            $el(countId).text(data.length + " 项");
+                            $list.empty();
+                            if (!data.length) {
+                                $list.append($('<span class="lh-empty"></span>').text("暂未添加"));
+                            } else {
+                                data.forEach(site => {
+                                    let $tag = $('<span class="lh-tag"></span>');
+                                    if (site === locHost) $tag.addClass("lh-tag-current");
+                                    $('<span class="lh-tag-text"></span>').text(site).appendTo($tag);
+                                    if (site === locHost)
+                                        $('<span class="lh-tag-badge"></span>').text("当前").appendTo($tag);
+                                    $('<button type="button" class="lh-tag-del"></button>')
+                                        .attr({ title: `删除 ${site}`, "aria-label": `删除${label}${site}` })
+                                        .text("×")
+                                        .on("click", async () => {
+                                            if (await confirmDelete(`是否删除${label}「${site}」？`)) {
+                                                saveList(key, getList(key).filter(d => d !== site));
+                                                t.showNotice(`删除${label}「${site}」成功！`);
+                                            }
+                                            showSettings();
+                                        }).appendTo($tag);
+                                    $list.append($tag);
+                                });
+                            }
+                            let $button = $el(buttonId);
+                            if (data.includes(locHost)) {
+                                $button.prop("disabled", true).text("当前站点已添加");
+                            } else {
+                                $button.prop("disabled", false).text("添加当前站点");
+                            }
+                        }
+
+                        function applyRedirectState(enabled) {
+                            $el("lhExcludeBlock").toggleClass("is-disabled", !enabled);
+                            $el("lhExcludeBlock").find("input, button").prop("disabled", !enabled);
+                        }
+
+                        function applyNewTabState() {
+                            let blocked = getList("defaultTargetSites").includes(locHost);
+                            let addBlank = $el("lhAddBlank").prop("checked");
+                            $el("lhDefaultTargetNotice").toggleClass("is-visible", blocked);
+                            $el("lhTargetOptions").toggleClass("is-disabled", blocked);
+                            $el("lhAddBlank").prop("disabled", blocked);
+                            $el("lhAddBlankSwitch").toggleClass("is-disabled", blocked).attr("aria-disabled", blocked ? "true" : "false");
+                            let relativeDisabled = blocked || !addBlank;
+                            $el("lhRelative").prop("disabled", relativeDisabled);
+                            $el("lhRelativeSwitch").toggleClass("is-disabled", relativeDisabled).attr("aria-disabled", relativeDisabled ? "true" : "false");
+                            $el("lhRelativeSwitch").attr("title", relativeDisabled ? (blocked ? "当前站点已设为保持默认打开方式" : "请先启用新标签打开链接") : "");
+                        }
+
+                        bindHostAdder({
+                            key: "excludeHosts",
+                            inputId: "lhExcludeHost",
+                            buttonId: "lhAddExcludeHost",
+                            errorId: "lhExcludeError",
+                            label: "例外域名",
+                            listId: "lhExcludeList",
+                            countId: "lhExcludeCount",
+                        });
+
+                        let redirectEnabled = !t.get("excludeAll", false);
+                        $el("lhRedirectEnabled").prop("checked", redirectEnabled).on("change", function () {
+                            if (this.checked) t.delete("excludeAll");
+                            else t.set("excludeAll", true);
+                            applyRedirectState(this.checked);
+                        });
+                        applyRedirectState(redirectEnabled);
+
+                        let len = Number(t.get("textLength", 500));
+                        if (!Number.isFinite(len) || len < 200 || len > 800) len = 500;
+                        let $range = $el("lhLimitText").val(len);
+                        function syncLimitUI() {
+                            let current = Number($range.val());
+                            $el("lhLimitTextValue").text(current);
+                            let min = Number($range.attr("min")), max = Number($range.attr("max"));
+                            $range[0].style.setProperty("--lh-range", ((current - min) / (max - min) * 100) + "%");
+                        }
+                        $range.on("input change", syncLimitUI);
+                        syncLimitUI();
+
+                        $el("lhAutoClickAll").prop("checked", !!t.get("autoClickAll", false)).on("change", function () {
+                            t.set("autoClickAll", this.checked);
+                        });
+
+                        bindHostAdder({
+                            key: "autoClickHosts",
+                            inputId: "lhAutoClickHost",
+                            buttonId: "lhAddAutoClickHost",
+                            errorId: "lhAutoClickHostError",
+                            label: "自动打开域名",
+                            listId: "lhAutoClickHostList",
+                            countId: "lhAutoClickHostCount",
+                        });
+
+                        renderSiteList({
+                            key: "autoClickSites",
+                            listId: "lhAutoClickSiteList",
+                            countId: "lhAutoClickSiteCount",
+                            label: "自动打开站点",
+                            buttonId: "lhAddAutoClickSite",
+                            currentId: "lhAutoClickCurrentHost",
+                        });
+                        $el("lhAddAutoClickSite").on("click", () => {
+                            let data = getList("autoClickSites");
+                            if (!locHost || data.includes(locHost)) return;
+                            data.push(locHost);
+                            t.set("autoClickSites", data);
+                            t.showNotice(`已将当前站点加入自动打开站点列表！`);
+                            renderSiteList({
+                                key: "autoClickSites",
+                                listId: "lhAutoClickSiteList",
+                                countId: "lhAutoClickSiteCount",
+                                label: "自动打开站点",
+                                buttonId: "lhAddAutoClickSite",
+                                currentId: "lhAutoClickCurrentHost",
+                            });
+                        });
+
+                        $el("lhAddBlank").prop("checked", t.get("isAddBlank", true)).on("change", function () {
+                            t.set("isAddBlank", this.checked);
+                            applyNewTabState();
+                        });
+                        $el("lhRelative").prop("checked", !!t.get("relative", false)).on("change", function () {
+                            t.set("relative", this.checked);
+                        });
+
+                        renderSiteList({
+                            key: "defaultTargetSites",
+                            listId: "lhDefaultTargetList",
+                            countId: "lhDefaultTargetCount",
+                            label: "保持默认打开站点",
+                            buttonId: "lhAddDefaultTarget",
+                            currentId: "lhDefaultTargetCurrentHost",
+                        });
+                        $el("lhAddDefaultTarget").on("click", () => {
+                            let data = getList("defaultTargetSites");
+                            if (!locHost || data.includes(locHost)) return;
+                            data.push(locHost);
+                            t.set("defaultTargetSites", data);
+                            t.showNotice(`已将当前站点设为保持默认打开方式！`);
+                            renderSiteList({
+                                key: "defaultTargetSites",
+                                listId: "lhDefaultTargetList",
+                                countId: "lhDefaultTargetCount",
+                                label: "保持默认打开站点",
+                                buttonId: "lhAddDefaultTarget",
+                                currentId: "lhDefaultTargetCurrentHost",
+                            });
+                            applyNewTabState();
+                        });
+                        applyNewTabState();
+                    },
+                    willClose: () => {
+                        if (!$popup || !$popup.length) return;
+                        let $range = $popup.find("#lhLimitText");
+                        if (!$range.length) return;
+                        let len = Number($range.val());
+                        if (len === 500) t.delete("textLength");
+                        else t.set("textLength", len);
+                    },
+                });
             }
-            
+
             t.registerMenu('🔗配置', showSettings);
             
             function listener(obj) {
