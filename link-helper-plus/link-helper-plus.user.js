@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.1.8
+// @version         3.1.9
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -247,6 +247,202 @@ $(function () {
                             (locHost === "tieba.baidu.com" ? ("|" + bdpan_re_str ) : "") +
                             "|" + magnet_re_str + magnet_suffix
                             , "i");
+
+    // ===== 链接核心模块（纯逻辑，不直接操作 DOM） =====
+    const LinkCore = (() => {
+        const FORBIDDEN_TEXT_PREFIXES = ["flashget://", "qqdl://", "tg://", "ss://", "ssr://", "vmess://", "trojan://", "115://", "aliyunpan://", "bdpan://", "BDLINK"],
+            LINK_TEXT_KEYWORDS = [
+                "jump.bdimg.com/safecheck/index?url=",
+                "jump2.bdimg.com/safecheck/index?url=",
+                "iphone.myzaker.com/zaker/link.php?pk=",
+                "www.coolapp.wang/goto/",
+            ],
+            REDIRECT_EXCLUDES = [
+                "v.qq.com",
+                "v.youku.com",
+                "blog.csdn.net",
+                "cloud.tencent.com",
+                "translate.google.com",
+                "domains.live.com",
+                "www.iconfont.cn",
+                "www.kdocs.cn",
+                "help.aliyun.com",
+                "service.weibo.com",
+                "zhannei.baidu.com",
+                "pc.woozooo.com",
+                "play.google.com",
+                "nimg.ws.126.net",
+                "iapk.cc",
+                "www.microsofttranslator.com",
+                "whois.chinaz.com",
+                "yandex.com",
+                "lixian.vip.xunlei.com",
+                "fanyi.baidu.com",
+                "lanjing.jd.com",
+                "image.baidu.com",
+                "detail.1688.com",
+                "api.",
+                "passport.",
+                "www.360kuai.com",
+                "zhidao.baidu.com",
+                "image.",
+                "img.",
+                "pic.",
+            ];
+
+        function trimTrailingPunct(str) {
+            let prev;
+            do {
+                prev = str;
+                str = str.replace(/[.,;:!?，。；：！？、]+$/u, "");
+                if (/[)\]】》）]$/.test(str)) {
+                    let opens = (str.match(/[(\[【《（]/g) || []).length,
+                        closes = (str.match(/[)\]】》）]/g) || []).length;
+                    if (closes > opens)
+                        str = str.slice(0, -1);
+                }
+            } while (str !== prev);
+            return str;
+        }
+
+        function canConvertText(text, ancestorText, maxLength) {
+            return !FORBIDDEN_TEXT_PREFIXES.some(p => text.includes(p)) &&
+                ![/SHA-?(1|256)/i, /MD-?5/i].some(e => e.test(ancestorText)) &&
+                text.length < maxLength;
+        }
+
+        function parseTextLink(token) {
+            if (token.includes("@") && !token.match(/^https?:\/\/|\/@?|^magnet:/i)) {
+                return { attrs: { class: "text2Link", href: "mailto:" + token }, isMail: true };
+            }
+            if (/^https?:\/\//i.test(token)) {
+                return { attrs: { href: token, target: "_blank" }, isMail: false };
+            }
+            if (/^thunder:\/\//i.test(token)) {
+                return { attrs: { href: token, title: "使用迅雷下载" }, isMail: false };
+            }
+            if (/^ed2k:\/\//i.test(token)) {
+                return { attrs: { href: token, title: "使用BT软件下载" }, isMail: false };
+            }
+            if (/^magnet:\?xt=urn:btih:/i.test(token)) {
+                return {
+                    attrs: {
+                        href: "magnet:?xt=urn:btih:" + token.replace(/^magnet:\?xt=urn:btih:/i, ""),
+                        title: "使用BT软件下载"
+                    },
+                    isMail: false
+                };
+            }
+            if (/^(?:\/?s)?\/[\w\-_]{23}$|^(?:\/?s)?\/\w{7,8}$/.test(token)) {
+                return {
+                    attrs: {
+                        href: "https://pan.baidu.com/s/" + token.replace(/^(?:\/?s)?\//, ""),
+                        target: "_blank"
+                    },
+                    isMail: false
+                };
+            }
+            return { attrs: { href: "https://" + token, target: "_blank" }, isMail: false };
+        }
+
+        function mapHost(host, ctpanHosts, cloudreveHosts) {
+            for (let [re, target] of HOST_RULES)
+                if (re.test(host))
+                    return target;
+
+            if (CTPAN_HOSTS.has(host) || ctpanHosts.includes(host))
+                return "ctfile.com";
+            if (CLOUDREVE_HOSTS.has(host) || cloudreveHosts.includes(host))
+                return "cloudreve";
+
+            return HOST_ALIASES.get(host) || host;
+        }
+
+        function isLinkTextHref(href) {
+            return LINK_TEXT_KEYWORDS.some(k => href.includes(k));
+        }
+
+        function cleanRedirect({ href, textContent, host, currentHref }) {
+            if (["login", "logout", "signin", "signup", "signout", "auth", "oauth", "translate.google.com", "/images/"].some(k => href.includes(k))
+                || /登录|登入|登出|退出|注册|login|logout|signin|signup|signout/i.test(textContent)
+                || REDIRECT_EXCLUDES.some((s) => host.includes(s))
+            ) return null;
+
+            let reg = new RegExp("^((?:http|https|\\/|\\%2F)(?:.*?[?&].+?=|.*?[?&]))(" + http_re_str + ")", "i"),
+                decodedHref = t.safeDecode(href),
+                result = reg.exec(decodedHref);
+            if (!result) {
+                let decodedTwice = t.safeDecode(decodedHref);
+                if (decodedTwice !== decodedHref)
+                    result = reg.exec(decodedTwice);
+            }
+            if (result) {
+                let temp = t.safeDecode(
+                    t.safeDecode(result[2])
+                ).replace(/https?:\/\//, "");
+                if (!t.safeDecode(currentHref).replace(/https?:\/\//, "").includes(temp.split("&")[0])) {
+                    if (!/t\d+\.html/i.test(temp)) {
+                        let nextHref = t.safeDecode(
+                            t.safeDecode(
+                                t.http(result[2])
+                            )
+                        );
+                        if ((!nextHref.includes("?") && nextHref.includes("&")) || host.includes("google.com"))
+                            nextHref = nextHref.split("&")[0];
+                        else nextHref = nextHref.replace(/______/g, ".");
+                        return { changed: true, href: nextHref, mark: "【净化】" };
+                    }
+                    return { changed: false };
+                }
+                return null;
+            } else {
+                reg = new RegExp("((?:http|https|\\/|\\%2F)(?:.*[?&].+?=|.*[?&]|.*\\/(?:go|goto|link)\\/))(" + base64_re_str + ")", "i");
+                result = reg.exec(decodedHref);
+                if (result) {
+                    try {
+                        let temp = new TextDecoder().decode(
+                            Uint8Array.from(atob(result[2]), c => c.charCodeAt(0))
+                        );
+                        if (temp.match("^" + http_re_str + "$")) {
+                            return { changed: true, href: temp, mark: "【Base64】" };
+                        }
+                    } catch (err) {}
+                }
+            }
+            return null;
+        }
+
+        function shouldAddBlankTarget({ href, target, innerText, rel, className, rawHref, isRootHref, isDefaultSite, isAddBlank, relative, isAmazonHost }) {
+            if (!isAddBlank || isDefaultSite) return false;
+            let result =
+                href == "" || target == "_blank" ||
+                /javascript[\w:;()]+/.test(href) ||
+                /\/\w+-\d+-\d+\.html|.+page\/\d+|category-\d+_?\d*/.test(
+                    href
+                ) ||
+                /[前后後上下首末].+[页頁篇张張]|^\.*\s*\d+\s*\.*$|^next$|^previous$|^[＜＞]$/i.test(
+                    innerText
+                ) ||
+                rel === "prev" || rel === "next" ||
+                (typeof className === "string" && ["prev", "next", "nxt"].some((r) => className.includes(r))) ||
+                isRootHref ||
+                /^#/.test(rawHref) ||
+                href.endsWith(".user.js");
+            if (!relative && !isAmazonHost)
+                result = result || !/^(?:https?:|\/\/).+/.test(rawHref);
+            return !result;
+        }
+
+        return {
+            trimTrailingPunct,
+            canConvertText,
+            parseTextLink,
+            mapHost,
+            isLinkTextHref,
+            cleanRedirect,
+            shouldAddBlankTarget,
+        };
+    })();
     
     // ===== 站点与自动打开域名数据 =====
     const SITE_DATA = {
@@ -495,16 +691,7 @@ $(function () {
         pans: SITE_DATA.pans,
 
         mapHost(host) {
-            for (let [re, target] of HOST_RULES)
-                if (re.test(host))
-                    return target;
-
-            if (CTPAN_HOSTS.has(host) || cfg.get("ctpanHosts").includes(host))
-                return "ctfile.com";
-            if (CLOUDREVE_HOSTS.has(host) || cfg.get("cloudreveHosts").includes(host))
-                return "cloudreve";
-
-            return HOST_ALIASES.get(host) || host;
+            return LinkCore.mapHost(host, cfg.get("ctpanHosts"), cfg.get("cloudreveHosts"));
         },
 
         redirect(a, d) {
@@ -1923,7 +2110,7 @@ $(function () {
                             ) {
                             let text = a.textContent.trim().replace(/…$/, "");
                             if (RegExp("^(" + http_re_str + ")$").test(text)) {
-                                if (isLinkText(a)) {
+                                if (LinkCore.isLinkTextHref(a.href)) {
                                     t.title(a, '【替换】');
                                     a.href = t.http(text, true);
                                 }
@@ -1952,26 +2139,11 @@ $(function () {
             
             let url_regexp_g = new RegExp(url_regexp, "ig");
 
-            function trimTrailingPunct(str) {
-                let prev;
-                do {
-                    prev = str;
-                    str = str.replace(/[.,;:!?，。；：！？、]+$/u, "");
-                    if (/[)\]】》）]$/.test(str)) {
-                        let opens = (str.match(/[(\[【《（]/g) || []).length,
-                            closes = (str.match(/[)\]】》）]/g) || []).length;
-                        if (closes > opens)
-                            str = str.slice(0, -1);
-                    }
-                } while (str !== prev);
-                return str;
-            }
-
             function text2Link(node) {
                 let text = node.nodeValue,
                     ancestorText = node.parentElement && node.parentElement.parentElement
                         ? node.parentElement.parentElement.textContent : "";
-                if (!["flashget://", "qqdl://", "tg://", "ss://", "ssr://", "vmess://", "trojan://", "115://", "aliyunpan://", "bdpan://", "BDLINK"].some(p => text.includes(p)) && ![/SHA-?(1|256)/i, /MD-?5/i].some(e => e.test(ancestorText)) && text.length < cfg.get("textLength")) {
+                if (LinkCore.canConvertText(text, ancestorText, cfg.get("textLength"))) {
                     let parent = null;
                     if (locHost === "tieba.baidu.com") {
                         if (node.parentElement && ((node.parentElement.localName === "div" && node.parentElement.id.match(/^post_content_\d+$/)) ||
@@ -2010,33 +2182,14 @@ $(function () {
                                 appendText(text.slice(lastIndex, match.index));
                             let $1 = match[0],
                                 anchor;
-                            let trimmed = trimTrailingPunct($1);
+                            let trimmed = LinkCore.trimTrailingPunct($1);
                             if (trimmed && trimmed !== $1) {
                                 $1 = trimmed;
                                 url_regexp_g.lastIndex = match.index + $1.length;
                             }
-                            if ($1.includes("@") && !$1.match(/^https?:\/\/|\/@?|^magnet:/i)) {
-                                isMail = true;
-                                anchor = link({ class: "text2Link", href: "mailto:" + $1 }, $1);
-                            } else if (/^https?:\/\//i.test($1)) {
-                                anchor = link({ href: $1, target: "_blank" }, $1);
-                            } else if (/^thunder:\/\//i.test($1)) {
-                                anchor = link({ href: $1, title: "使用迅雷下载" }, $1);
-                            } else if (/^ed2k:\/\//i.test($1)) {
-                                anchor = link({ href: $1, title: "使用BT软件下载" }, $1);
-                            } else if (/^magnet:\?xt=urn:btih:/i.test($1)) {
-                                anchor = link({
-                                    href: "magnet:?xt=urn:btih:" + $1.replace(/^magnet:\?xt=urn:btih:/i, ""),
-                                    title: "使用BT软件下载"
-                                }, $1);
-                            } else if (/^(?:\/?s)?\/[\w\-_]{23}$|^(?:\/?s)?\/\w{7,8}$/.test($1)) {
-                                anchor = link({
-                                    href: "https://pan.baidu.com/s/" + $1.replace(/^(?:\/?s)?\//, ""),
-                                    target: "_blank"
-                                }, $1);
-                            } else {
-                                anchor = link({ href: "https://" + $1, target: "_blank" }, $1);
-                            }
+                            let parsed = LinkCore.parseTextLink($1);
+                            if (parsed.isMail) isMail = true;
+                            anchor = link(parsed.attrs, $1);
                             span.append(anchor);
                             lastIndex = url_regexp_g.lastIndex;
                         }
@@ -2052,135 +2205,40 @@ $(function () {
                 }
             }
 
-            function isLinkText(a) {
-                let keywords = [
-                    "jump.bdimg.com/safecheck/index?url=",
-                    "jump2.bdimg.com/safecheck/index?url=",
-                    "iphone.myzaker.com/zaker/link.php?pk=",
-                    "www.coolapp.wang/goto/",
-                ];
-                return keywords.some((k) => a.href.includes(k));
-            }
-
-            let excludes = [
-                "v.qq.com",
-                "v.youku.com",
-                "blog.csdn.net",
-                "cloud.tencent.com",
-                "translate.google.com",
-                "domains.live.com",
-                "www.iconfont.cn",
-                "www.kdocs.cn",
-                "help.aliyun.com",
-                "service.weibo.com",
-                "zhannei.baidu.com",
-                "pc.woozooo.com",
-                "play.google.com",
-                "nimg.ws.126.net",
-                "iapk.cc",
-                "www.microsofttranslator.com",
-                "whois.chinaz.com",
-                "yandex.com",
-                "lixian.vip.xunlei.com",
-                "fanyi.baidu.com",
-                "lanjing.jd.com",
-                "image.baidu.com",
-                "detail.1688.com",
-                "api.",
-                "passport.",
-                "www.360kuai.com",
-                "zhidao.baidu.com",
-                "image.",
-                "img.",
-                "pic.",
-            ];
-
             function cleanRedirectLink(a) {
-                if (!(["login", "logout", "signin", "signup", "signout", "auth", "oauth", "translate.google.com", "/images/"].some(k => a.href.includes(k))
-                    || /登录|登入|登出|退出|注册|login|logout|signin|signup|signout/i.test(a.textContent)
-                    || excludes.some((s) => a.host.includes(s)))
-                ) {
-                    let reg = new RegExp("^((?:http|https|\\/|\\%2F)(?:.*?[?&].+?=|.*?[?&]))(" + http_re_str + ")", "i"),
-                        decodedHref = t.safeDecode(a.href),
-                        result = reg.exec(decodedHref);
-                    if (!result) {
-                        let decodedTwice = t.safeDecode(decodedHref);
-                        if (decodedTwice !== decodedHref)
-                            result = reg.exec(decodedTwice);
-                    }
-                    if (result) {
-                        let temp = t.safeDecode(
-                            t.safeDecode(result[2])
-                        ).replace(/https?:\/\//, "");
-                        if (!t.safeDecode(locHref).replace(/https?:\/\//, "").includes(temp.split("&")[0])) {
-                            if (!/t\d+\.html/i.test(temp)) {
-                                let href = t.safeDecode(
-                                    t.safeDecode(
-                                        t.http(result[2])
-                                    )
-                                );
-
-                                t.title(a, "【净化】");
-                                if (!href.includes("?") && href.includes("&") || a.host.includes("google.com"))
-                                    a.href = href.split("&")[0];
-                                else a.href = href.replace(/______/g, ".");
-                            }
-                            return true;
-                        }
-                    } else {
-                        reg = new RegExp("((?:http|https|\\/|\\%2F)(?:.*[?&].+?=|.*[?&]|.*\\/(?:go|goto|link)\\/))(" + base64_re_str + ")", "i");
-                        result = reg.exec(decodedHref);
-                        if (result) {
-                            try {
-                                let temp = new TextDecoder().decode(
-                                    Uint8Array.from(atob(result[2]), c => c.charCodeAt(0))
-                                );
-                                if (temp.match("^" + http_re_str + "$")) {
-                                    t.title(a, '【Base64】');
-                                    a.href = temp;
-                                    return true;
-                                }
-                            } catch (err) {}
-                        }
-                    }
+                let result = LinkCore.cleanRedirect({
+                    href: a.href,
+                    textContent: a.textContent,
+                    host: a.host,
+                    currentHref: locHref,
+                });
+                if (!result) return;
+                if (result.changed) {
+                    t.title(a, result.mark);
+                    a.href = result.href;
                 }
+                return true;
             }
 
             // 给链接添加[target="_blank"]属性
             function add_blank(a) {
                 let defaultTargetSites = cfg.get("defaultTargetSites"),
                     isAddBlank = cfg.get("isAddBlank"),
-                    isDefault = defaultTargetSites.some((s) => s == location.host);
-                if (isAddBlank && !isDefault) {
-                    let result =
-                            a.href == "" || a.target == "_blank" ||
-                            /javascript[\w:;()]+/.test(a.href) ||
-                            /\/\w+-\d+-\d+\.html|.+page\/\d+|category-\d+_?\d*/.test(
-                                a.href
-                            ) ||
-                            /[前后後上下首末].+[页頁篇张張]|^\.*\s*\d+\s*\.*$|^next$|^previous$|^[＜＞]$/i.test(
-                                a.innerText
-                            ) ||
-                            ["prev", "next"].some(
-                                (r) =>
-                                    a.attributes.rel &&
-                                    r == a.attributes.rel.value.toLowerCase()
-                            ) ||
-                            ["prev", "next", "nxt"].some((r) =>
-                                typeof a.className === "string" && a.className.includes(r)
-                            ) ||
-                            a.href == location.origin + "/" ||
-                            /^#/.test(a.attributes.href && a.attributes.href.nodeValue) ||
-                            a.href.endsWith(".user.js"),
-                        relative = cfg.get("relative");
-                    if (!relative && locHost !== "www.amazon.com")
-                        result =
-                            result ||
-                            !/^(?:https?:|\/\/).+/.test(
-                                a.attributes.href && a.attributes.href.nodeValue
-                            );
-                    if (!result) a.target = "_blank";
-                }
+                    isDefault = defaultTargetSites.some((s) => s == location.host),
+                    relative = isAddBlank && !isDefault ? cfg.get("relative") : false;
+                if (LinkCore.shouldAddBlankTarget({
+                    href: a.href,
+                    target: a.target,
+                    innerText: a.innerText,
+                    rel: a.attributes.rel ? a.attributes.rel.value.toLowerCase() : "",
+                    className: a.className,
+                    rawHref: a.attributes.href && a.attributes.href.nodeValue,
+                    isRootHref: a.href == location.origin + "/",
+                    isDefaultSite: isDefault,
+                    isAddBlank,
+                    relative,
+                    isAmazonHost: locHost === "www.amazon.com",
+                })) a.target = "_blank";
             }
             
     }

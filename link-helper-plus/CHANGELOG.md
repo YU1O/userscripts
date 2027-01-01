@@ -2,6 +2,12 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.1.9 (2027-01-01) — 内部重构：链接核心逻辑模块化（行为不变）
+
+- 新增 `LinkCore` 纯逻辑模块，抽离 `trimTrailingPunct`、`canConvertText`、`parseTextLink`、`mapHost`、`isLinkTextHref`、`cleanRedirect`、`shouldAddBlankTarget`。
+- 文本转链接、重定向净化、域名映射与新标签判断改为调用 `LinkCore`，DOM 操作仍由原有流程负责，判断规则和行为保持不变。
+- 新增纯函数单测 58 项，核心回归 36/36、配置面板交互回归 29/29 通过。
+
 ## 3.1.8 (2027-01-01) — 内部重构：配置面板模块化（行为不变）
 
 - 将配置面板的样式表、首次打开时的按需注入、删除确认弹窗与完整的 `showSettings` 逻辑统一封装进 `SettingsPanel` 模块，对外只暴露 `open()`。
