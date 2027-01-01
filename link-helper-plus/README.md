@@ -4,7 +4,7 @@
 
 基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简，遵循 GPL-3.0。保留四项功能：网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
 
-当前版本 **3.0.7**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本 **3.1.0**。逐版改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 安装
 
@@ -48,12 +48,12 @@
 
 ### 3. 网盘提取码
 
-- **资源页 / 论坛长帖**：点击网盘链接时，从链接文字及周边文本（最多向上 10 层祖先，逐个兄弟节点）扫描「提取码: abcd」，把码写回链接 —— 一般写进 hash，部分站点写 `?password=`，和彩云与 OneDrive 写入 GM 存储供分享页读取；链接自带的 `?password=` / `?pwd=` 参数也会被识别，同时做链接格式修正（百度 wap → share、天翼云 h5 → web、蓝奏云 lanzous → lanzoux、萌云 qingstore → moecloud 等）
+- **资源页 / 论坛长帖**：点击网盘链接时，从链接文字及周边文本（最多向上 10 层祖先，逐个兄弟节点）扫描「提取码: abcd」，把码写回链接 —— 一般写进 hash，部分站点写 `?password=`、`?pwd=` 或 `?code=`，中国移动云盘、UC 网盘、联通云盘与 OneDrive 写入 GM 存储供分享页读取；链接自带的 `?password=` / `?pwd=` / `?code=` 参数也会被识别，同时做链接格式修正（百度 wap → share、天翼云 h5 → web、Cloudreve 整理分享路径等）
 - **网盘分享页**：自动把码填进输入框并提交，按站点适配填值方式（普通 / 派发 input 事件 / 绕过 React / 先点按钮再填）；输入框还没渲染或被隐藏时，会每 300ms 重试一次，最多等待 10 秒，发现输入框后立即填码并停止重试
-- 覆盖 **25 条站点规则**（24 个网盘，天翼云有网页版和手机版两条）：百度云、百度企业盘、天翼云、蓝奏云、城通网盘、微盘、迅雷云盘、微云、115、曲奇云、和彩云、小麦魔方、萌云、文叔叔、坚果云、360 安全云盘、超星云盘、闪电盘、SharePoint、OneDrive、网易网盘、阿里云盘、奶牛快传、123 云盘
-- `mapHost` 域名映射：7 条正则 + 城通/Cloudreve 硬编码名单 + 7 条别名，把马甲域名归到对应站点
-- 另有 21 个不填码的网盘/文档站域名（`pans` 名单），文本转链接后满足条件会自动打开
-- 与原版 2.0.2 的差异：删除「网盘密码预处理」模块、空壳站点 `mega.nz`、无用的 `noNotice` 字段、`addCode` 里 2 处历史遗留特判，以及 `mapHost` 里 3 条指向不存在站点的死映射
+- 覆盖 **24 条站点规则**，包含百度云、百度企业盘、天翼云（网页版 + 手机版两条）、蓝奏云、城通网盘、迅雷云盘、微云、115、中国移动云盘、文叔叔、坚果云、360 安全云盘、超星云盘、SharePoint、OneDrive、阿里云盘、夸克网盘、UC 网盘、小飞机网盘、光鸭云盘、联通云盘、123 云盘，以及 1 条 Cloudreve 自建网盘通用规则（供 `cloudreveHosts` 使用）
+- `mapHost` 域名映射覆盖以上站点的常用马甲与分享子域：123 云盘多别名与 `*.share.123pan.cn`、阿里云盘 `alipan.com` / 旧 `aliyundrive.com` / `alywp.net`、移动云盘 `caiyun.139.com`、蓝奏云当前可用镜像、360 `yunpan.com`、115 `115cdn.com`、文叔叔 `wss.*` / `wenxiaozhan.*`，以及 UC / 光鸭旧域名；城通与 Cloudreve 继续支持隐藏配置里的自定义域名名单
+- 另有 15 个不填码的网盘/文档站域名（`pans` 名单，含 Yandex、MediaFire、Google Drive、Dropbox、PikPak、金山文档、语雀、石墨文档、ShowDoc、比特球、亿方云等），文本转链接后满足条件会自动打开
+- 与原版 2.0.2 的差异：删除「网盘密码预处理」模块、空壳站点 `mega.nz`、无用的 `noNotice` 字段、`addCode` 里历史遗留特判与 `mapHost` 死映射；并清理已停运/失效的新浪微盘、网易网盘、曲奇云、小麦魔方、萌云、闪电盘、奶牛快传等站点
 
 ### 4. 新标签打开
 
@@ -80,7 +80,7 @@
 ## 注意
 
 - `@namespace` 与上游原版不同，管理器视其为独立脚本，`GM_setValue` 按脚本隔离，配置从默认开始
-- 9 条 `@exclude` 在页面加载时排除协作文档 / 编辑器站点（kdocs、Google Docs、Notion、wolai、语雀 `/edit`、写作猫、mail 等），`@noframes` 不在 iframe 中运行
+- 8 条 `@exclude` 在页面加载时排除协作文档 / 编辑器站点（kdocs、Google Docs、Notion、wolai、语雀 `/edit`、写作猫、mail 等），`@noframes` 不在 iframe 中运行
 - 依赖 jQuery 3.5.1 与 SweetAlert2 10.15.5，均通过 jsDelivr 的 `@require` 引入
 
 ## 许可

@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.0.7
+// @version         3.1.0
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -17,7 +17,6 @@
 // @exclude         *://docs.google.com/document/d/*
 // @exclude         *://www.notion.so/*
 // @exclude         *://www.wolai.com/*
-// @exclude         *://yiqixie.qingque.cn/d/home/*
 // @exclude         *://www.yuque.com/*/edit
 // @exclude         *://*.cqaso.com/*
 // @exclude         *://xiezuocat.com/#/doc/*
@@ -181,7 +180,6 @@ $(function () {
                 inputSelector: "#pwd",
                 buttonSelector: "#sub, .passwddiv-btn",
                 regStr: "[a-z\\d]{2,10}|-{4}",
-                redirect: { host: { "lanzous": "lanzoux" } },
             },
 
             "ctfile.com": {
@@ -190,13 +188,6 @@ $(function () {
                 buttonSelector: "button.btn-primary",
                 regStr: "[a-z\\d]{4,6}",
                 timeout: 500,
-            },
-
-            "vdisk.weibo.com": {
-                // 微盘
-                inputSelector: "#keypass",
-                buttonSelector: "div.search_btn_wrap>a",
-                regStr: "[a-z\\d]{4}",
             },
 
             "pan.xunlei.com": {
@@ -221,24 +212,16 @@ $(function () {
 
             "115.com": {
                 // 115网盘
-                inputSelector: "input.text",
-                buttonSelector: "a.btn-large",
+                inputSelector: 'input[placeholder="请输入访问码"]',
+                buttonSelector: "button.w-full.py-3",
                 regStr: "[a-z\\d]{4}",
-                timeout: 500,
+                timeout: 800,
                 password: true,
             },
 
-            "quqi.com": {
-                // 曲奇云
-                inputSelector: "div.webix_el_box>input",
-                buttonSelector: "button.webixtype_base",
-                regStr: "[a-z\\d]{6}",
-                timeout: 800,
-            },
-
-            "caiyun.139.com": {
-                // 和彩云
-                inputSelector: "input",
+            "yun.139.com": {
+                // 中国移动云盘（原和彩云）
+                inputSelector: 'input[placeholder="请输入提取码"]',
                 buttonSelector: "a.btn-token",
                 regStr: "[a-z\\d]{4}",
                 timeout: 100,
@@ -247,25 +230,14 @@ $(function () {
                 store: true,
             },
 
-            "mo.own-cloud.cn": {
-                // 小麦魔方
-                inputSelector: "#pwd",
-                buttonSelector: "button.MuiButton-root",
-                regStr: "[a-z\\d\\u4e00-\\u9fa5]{2,8}",
-                timeout: 500,
-                password: true,
-                cleanHash: true,
-            },
-
-            "moecloud.cn": {
-                // 萌云
+            "cloudreve": {
+                // Cloudreve 自建网盘（通用，对应 cloudreveHosts）
                 inputSelector: "#pwd",
                 buttonSelector: "button.MuiButton-root",
                 regStr: "\\w+\\.\\w+\\.\\w+|[a-z\\d]{3,8}",
                 timeout: 500,
                 password: true,
                 cleanHash: true,
-                redirect: { host: {"cloud.qingstore.cn": "moecloud.cn"} },
             },
             
             "www.wenshushu.cn": {
@@ -298,17 +270,6 @@ $(function () {
                 regStr: "[a-z\\d]{6}",
             },
             
-            "shandianpan.com": {
-                // 闪电盘
-                inputSelector: 'input[placeholder="请输入文件密码"]',
-                buttonSelector: "div.btn",
-                regStr: "[a-z\\d]{4}",
-                timeout: 500,
-                password: true,
-                inputEvent: true,
-                pathHash: true,
-            },
-            
             "my.sharepoint.com": {
                 // SharePoint
                 inputSelector: '#txtPassword',
@@ -327,76 +288,112 @@ $(function () {
                 timeout: 5000,
             },
             
-            "u.163.com": {
-                // 网易网盘
-                inputSelector: "#pickupCode",
-                buttonSelector: "#wpDownloadHref",
-                regStr: "[a-z\\d]{8}",
-            },
-            
-            "www.aliyundrive.com": {
+            "www.alipan.com": {
                 // 阿里云盘
-                inputSelector: "input.ant-input",
-                buttonSelector: "button.button--fep7l",
+                inputSelector: 'input[placeholder="请输入提取码"]',
+                buttonSelector: 'button[type="submit"]',
                 regStr: "[a-z\\d]{4}",
                 timeout: 1000,
                 react: true,
             },
 
-            "cowtransfer.com": {
-                // 奶牛快传
-                inputSelector: "div.receive-code-input input",
-                buttonSelector: "div.button.open-buttom",
-                regStr: "[a-z\\d]{6}",
-                timeout: 500,
+            "pan.quark.cn": {
+                // 夸克网盘
+                inputSelector: 'input[placeholder^="请输入提取码"]',
+                buttonSelector: 'button[class*="ShareReceivePC--submit-btn"]',
+                regStr: "[a-z\\d]{4}",
+                timeout: 1000,
+                react: true,
+                password: "pwd",
+            },
+
+            "drive.uc.cn": {
+                // UC网盘
+                inputSelector: 'input[placeholder^="请输入提取码"]',
+                buttonSelector: "div.btn-commit",
+                regStr: "[a-z\\d]{4}",
+                timeout: 1000,
+                react: true,
+                store: true,
+            },
+
+            "share.feijipan.com": {
+                // 小飞机网盘
+                inputSelector: 'input[placeholder="请输入提取码"]',
+                buttonSelector: "button.code-checkbefore",
+                regStr: "[a-z\\d]{4}",
+                timeout: 800,
                 inputEvent: true,
-                reverse: true,
-                hidden: true,
+                password: "code",
+            },
+
+            "www.guangyapan.com": {
+                // 光鸭云盘
+                inputSelector: 'input[placeholder^="请输入提取码"]',
+                buttonSelector: "button.swangpan-button--block",
+                regStr: "[a-z\\d]{4}",
+                timeout: 1000,
+                react: true,
+                password: "code",
+            },
+
+            "pan.wo.cn": {
+                // 联通云盘
+                inputSelector: 'input[placeholder^="请输入提取码"]',
+                buttonSelector: "div.s-button",
+                regStr: "[a-z\\d]{4}",
+                timeout: 800,
+                inputEvent: true,
+                store: true,
             },
 
             "www.123pan.com": {
                 // 123云盘
-                inputSelector: "input.ant-input",
-                buttonSelector: "input.ant-input+button",
-                regStr: "[a-z\\d]{4,8}",
+                inputSelector: 'input[placeholder="请输入提取码"]',
+                buttonSelector: "button.submitCode",
+                regStr: "[a-z\\d]{4}",
                 timeout: 1000,
                 react: true,
+                password: "pwd",
             },
         },
         
         pans: [
             "disk.yandex.com", // YandexDisk
             "yadi.sk", // YandexDisk
-            "www.mediafire.com", // MediaFire     
+            "www.mediafire.com", // MediaFire
             "drive.google.com", // GoogleDrive
             "down.52pojie.cn", // 爱盘
-            "www.yunzhongzhuan.com", // 云中转
-            "yiqixie.qingque.cn", // 一起写
             "www.androiddownload.net",
             "www.dropbox.com", // Dropbox
-            "www.kufile.net", // 库云
             "www.kdocs.cn", // 金山文档
             "pan.bitqiu.com", // 比特球云盘
-            "www.feimaoyun.com", // 飞猫云
-            "www.fmpan.com",  // 飞猫云
             "www.fangcloud.com", // 亿方云
-            "gd.188988.xyz", // GD DISK
-            "www.yun.cn", // UC网盘
             "www.yuque.com", // 语雀
             "shimo.im", // 石墨文档
             "www.showdoc.com.cn", // ShowDoc
-            "zijieyunpan.com", // 字节网盘
+            "mypikpak.com", // PikPak
+            "www.mypikpak.com", // PikPak
         ],
 
         mapHost(host) {
             let dict = {
                 "^yun\\.baidu\\.com$": "pan.baidu.com",
-                "(?:^|\\.)lanzou[iswx]?\\.com$": "lanzou.com",
+                "^(?:www\\.)?123pan\\.com$": "www.123pan.com",
+                "^(?:www\\.)?123pan\\.cn$": "www.123pan.com",
+                "^(?:www\\.)?123(?:245|254|278|294|624|641|684|842|860|865|912|952|957)\\.com$": "www.123pan.com",
+                "(?:^|\\.)share\\.123pan\\.cn$": "www.123pan.com",
+                "^(?:www\\.)?(?:alipan|aliyundrive)\\.com$": "www.alipan.com",
+                "^(?:www\\.)?(?:yun|caiyun)\\.139\\.com$": "yun.139.com",
+                "(?:^|\\.)lanzou(?:[eijlpqtvwxy])?\\.com$": "lanzou.com",
                 "^(?:[a-z]\\d{3}|\\d{3}[a-z]|t00y|\\w+\\.(?:ctfile|pipipan))\\.com$|^ctfile\\.\\w+\\.cn$": "ctfile.com",
                 "^ct\\.\\w+\\.(?:com|me|org)$": "ctfile.com",
-                "(?:^|\\.)quqi\\.\\w+\\.com$": "quqi.com",
                 "^[\\w-]+-my\\.sharepoint\\.(?:com|cn)$": "my.sharepoint.com",
-                "^(?:\\w{6}\\.link\\.)?yunpan\\.360\\.cn$|^yunpan\\.cn$": "yunpan.360.cn",
+                "^(?:\\w{6}\\.link\\.)?yunpan\\.360\\.cn$|^(?:www\\.)?yunpan\\.(?:cn|com)$": "yunpan.360.cn",
+                "^(?:www\\.)?115cdn\\.com$": "115.com",
+                "^(?:www\\.)?wenshushu\\.(?:cn|com)$": "www.wenshushu.cn",
+                "^(?:www\\.)?wenxiaozhan\\.(?:cn|com|net)$": "www.wenshushu.cn",
+                "^(?:[^.]+\\.)?wss\\.(?:cn|cc|email|ink|pet|show|zone)$|^wss1\\.cn$": "www.wenshushu.cn",
             };
             
             for (let key in dict)
@@ -407,16 +404,14 @@ $(function () {
                 return host.replace(host, "ctfile.com");
             if (t.get("cloudreveHosts", []).concat(["cloud.qingstore.cn", "cncncloud.com", "ilolita945.softether.net:5212", "my-file.cn",
                       "pan.bilnn.com", "drive.dnxshare.cn", "pan.mba", "pan.oddba.cn", "pan.adycloud.com", "pan.yrxitong.com", "disk.onji.cn", "www.naikuai.cn"]).includes(host))
-                return host.replace(host, "moecloud.cn");
+                return host.replace(host, "cloudreve");
 
             let mapped = {
-                "feixin.10086.cn": "caiyun.139.com",
-                "ws28.cn": "www.wenshushu.cn",
-                "wss1.cn": "www.wenshushu.cn",
-                "mofile.own-cloud.cn": "mo.own-cloud.cn",
-                "nf.mail.163.com": "u.163.com",
                 "1drv.ms": "onedrive.live.com",
-                "alywp.net": "www.aliyundrive.com",
+                "alywp.net": "www.alipan.com",
+                "www.yun.cn": "drive.uc.cn",
+                "yun.cn": "drive.uc.cn",
+                "guangyapan.com": "www.guangyapan.com",
             }[host];
             if (mapped)
                 return host.replace(host, mapped);
@@ -491,7 +486,8 @@ $(function () {
                 }
 
                 let codeRe = RegExp("^(?:" + site.regStr + ")$", "i"),
-                    candidates = [t.search(), t.safeDecode(t.hashcode())];
+                    pwdParam = typeof site.password === "string" ? site.password : "password",
+                    candidates = [t.search(location, ["password", "pwd", pwdParam]), t.safeDecode(t.hashcode())];
                 if (site.store) candidates.unshift(t.get(host, false));
                 let code = candidates.find(c => c && codeRe.test(c));
                 if (!code) {
@@ -547,17 +543,14 @@ $(function () {
         },
 
         addCode(a) {
-            // 奶牛快传
-            if (a.host === "cowtransfer.com" && a.pathname !== "/")
-                return;
-            
             let mapped = this.mapHost(a.host),
                 site = this.sites[mapped];
             if (site && site.regStr) {
                 let codeRe = new RegExp("^(?:" + site.regStr + ")$", "i"),
-                    other = Object.keys(this.sites).filter(s => s !== mapped);
+                    other = Object.keys(this.sites).filter(s => s !== mapped),
+                    pwdParam = typeof site.password === "string" ? site.password : "password";
                 if (mapped !== "lanzou.com")
-                    other.push(/lanzou[iswx]\.com/i);
+                    other.push(/lanzou(?:[eijlpqtvwxy])?\.com/i);
                 if (mapped !== "ctfile.com")
                     other.push(/(?:[a-z]\d{3}|\d{3}[a-z]|t00y)\.com|\.ctfile\.com/i);
 
@@ -582,13 +575,13 @@ $(function () {
                 if (site.password) {
                     let result = t.safeDecode(a.hash).match("#(" + site.regStr + ")");
                     if (result) {
-                        if (!t.search(a))
-                                a.search = a.search ? a.search + "&password=" + encodeURIComponent(result[1]) : "password=" + encodeURIComponent(result[1]);
+                        if (!t.search(a, ["password", "pwd", pwdParam]))
+                                a.search = a.search ? a.search + "&" + pwdParam + "=" + encodeURIComponent(result[1]) : pwdParam + "=" + encodeURIComponent(result[1]);
                         a.hash = "";
                     }
                 }
                 
-                if (!codeRe.test(t.safeDecode(t.hashcode(a))) && !codeRe.test(t.search(a))) {
+                if (!codeRe.test(t.safeDecode(t.hashcode(a))) && !codeRe.test(t.search(a, ["password", "pwd", pwdParam]))) {
                     let reg = new RegExp(
                             "\\s*(?:提[取示]|访问|查阅|取件|密\\s*|口令|艾|Extracted-code|key|password|pwd)[码碼]?(?:--)?[】\\])）]?\\s*[\\u4e00-\\u9fa5]?[:： （(是为]?\\s*(" +
                                 site.regStr +
@@ -624,8 +617,8 @@ $(function () {
                         a.href = a.href.replace(/%E6%8F%90%E5%8F%96%E7%A0%81$/, "");
                         if (site.store) t.set(mapped, c);
                         else if (site.password) {
-                            if (!t.search(a))
-                                a.search = a.search ? a.search + "&password=" + encodeURIComponent(c) : "password=" + encodeURIComponent(c);
+                            if (!t.search(a, ["password", "pwd", pwdParam]))
+                                a.search = a.search ? a.search + "&" + pwdParam + "=" + encodeURIComponent(c) : pwdParam + "=" + encodeURIComponent(c);
                         } else {
                             a.href = a.href.replace(/%23.*$/, "");
                             a.hash = c;
