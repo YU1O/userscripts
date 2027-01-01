@@ -2,6 +2,12 @@
 
 本文件只记链接助手的逐版改动；仓库里其它脚本各自维护自己的 CHANGELOG。3.0.0 起为基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 从头重写精简的版本。
 
+## 3.2.4 (2027-01-01) — 跳转目标地址白名单校验
+
+- `LinkCore` 新增 `sanitizeRedirectUrl`，重定向还原结果统一通过 `new URL()` 校验，只允许 `http:` 与 `https:`，拒绝 `javascript:`、`data:`、`file:`、`mailto:`、`ftp:` 及畸形地址。
+- `cleanRedirect` 的普通还原与 Base64 还原分支都接入该白名单校验。
+- 新增 11 项纯函数单测，覆盖协议白名单与恶意目标拒绝场景。
+
 ## 3.2.3 (2027-01-01) — 采用 B 站品牌蓝
 
 - 图标主色改为 B 站 Web 品牌蓝 `#00AEEC`。

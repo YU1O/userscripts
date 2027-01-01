@@ -3,7 +3,7 @@
 // @namespace       https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @homepageURL     https://github.com/YU1O/userscripts/tree/main/link-helper-plus
 // @include         *
-// @version         3.2.3
+// @version         3.2.4
 // @author          一个北七, YU1O
 // @run-at          document-body
 // @description     基于 一个北七 的「链接助手」V2.0.2 重写精简：支持全网主流网盘和小众网盘自动填写密码；文本转链接；移除链接重定向；新标签打开链接
@@ -379,6 +379,19 @@ $(function () {
             return LINK_TEXT_KEYWORDS.some(k => href.includes(k));
         }
 
+        function sanitizeRedirectUrl(input) {
+            if (typeof input !== "string") return null;
+            let raw = input.trim();
+            if (!raw) return null;
+            try {
+                let url = new URL(raw);
+                if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+                return url.href;
+            } catch (err) {
+                return null;
+            }
+        }
+
         function cleanRedirect({ href, textContent, host, currentHref }) {
             if (["login", "logout", "signin", "signup", "signout", "auth", "oauth", "translate.google.com", "/images/"].some(k => href.includes(k))
                 || /登录|登入|登出|退出|注册|login|logout|signin|signup|signout/i.test(textContent)
@@ -407,7 +420,9 @@ $(function () {
                         if ((!nextHref.includes("?") && nextHref.includes("&")) || host.includes("google.com"))
                             nextHref = nextHref.split("&")[0];
                         else nextHref = nextHref.replace(/______/g, ".");
-                        return { changed: true, href: nextHref, mark: "【净化】" };
+                        nextHref = sanitizeRedirectUrl(nextHref);
+                        if (nextHref) return { changed: true, href: nextHref, mark: "【净化】" };
+                        return null;
                     }
                     return { changed: false };
                 }
@@ -421,7 +436,8 @@ $(function () {
                             Uint8Array.from(atob(result[2]), c => c.charCodeAt(0))
                         );
                         if (temp.match("^" + http_re_str + "$")) {
-                            return { changed: true, href: temp, mark: "【Base64】" };
+                            let nextHref = sanitizeRedirectUrl(temp);
+                            if (nextHref) return { changed: true, href: nextHref, mark: "【Base64】" };
                         }
                     } catch (err) {}
                 }
@@ -456,6 +472,7 @@ $(function () {
             parseTextLink,
             mapHost,
             isLinkTextHref,
+            sanitizeRedirectUrl,
             cleanRedirect,
             shouldAddBlankTarget,
             getExactCodeRe,
