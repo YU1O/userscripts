@@ -4,7 +4,7 @@
 
 ## 脚本列表
 
-### [链接助手（增强版）](link-helper-plus/README.md)
+### [链接助手](link-helper-plus/README.md)
 
 基于 [一个北七 的「链接助手」](https://github.com/oneNorth7/LinkHelper) V2.0.2 重写精简：支持网盘提取码自动识别与填写、文本转链接、移除链接重定向、新标签打开链接。
 
